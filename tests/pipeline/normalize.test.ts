@@ -1,0 +1,236 @@
+import { describe, expect, it } from 'vitest'
+import { groupCriticalPoints } from '../../scripts/normalize/critical-points.ts'
+import { firstVisibleZoom, toIsoTime } from '../../scripts/normalize/earthquakes.ts'
+import { faultActivity } from '../../scripts/normalize/faults.ts'
+import { isPublished, landslideType } from '../../scripts/normalize/landslides.ts'
+import {
+  hasEnoughData,
+  isMissingUnder,
+  summarizeLevels,
+  sumLevelCounts,
+  sumUnder,
+} from '../../scripts/normalize/level-summary.ts'
+import {
+  floodLevel,
+  frostLevel,
+  landslideLevel,
+  rainLevel,
+  seismicLevel,
+  volcanoLevel,
+} from '../../scripts/normalize/levels.ts'
+import { formatPlaceName } from '../../scripts/normalize/places.ts'
+import { isAboveLimit, toIsoDate } from '../../scripts/normalize/rain.ts'
+
+describe('levels', () => {
+  it.each([
+    [2, 1],
+    [3, 2],
+    [4, 3],
+    [1, null],
+    [9, null],
+  ])('maps the flood code %i to %s', (code, level) => {
+    expect(floodLevel(code)).toBe(level)
+  })
+
+  it.each([
+    [0, null],
+    [1, 0],
+    [2, 1],
+    [5, 4],
+  ])('maps the landslide code %i to %s', (code, level) => {
+    expect(landslideLevel(code)).toBe(level)
+  })
+
+  it.each([
+    ['Muy Alto', 4],
+    ['Bajo', 1],
+    ['', null],
+  ])('maps the seismic level "%s" to %s', (text, level) => {
+    expect(seismicLevel(text)).toBe(level)
+  })
+
+  it.each([
+    ['Zona Roja', 3],
+    ['Naranja', 2],
+    ['MODERADO', 2],
+    ['Lahar', null],
+  ])('maps the volcano zone "%s" to %s', (text, level) => {
+    expect(volcanoLevel(text)).toBe(level)
+  })
+
+  it.each([
+    ['0 - 0', null],
+    ['5 - 10', 1],
+    ['60 - 90', 2],
+    ['150 - 180', 3],
+    ['270 - 365', 4],
+  ])('maps %s frost days to %s', (range, level) => {
+    expect(frostLevel(range)).toBe(level)
+  })
+
+  it.each([
+    ['160 - 200', null],
+    ['200 - 300', 1],
+    ['1200 - 1500', 2],
+    ['2100 - 3000', 3],
+    ['> 6000', 4],
+  ])('maps %s mm of rain to %s', (range, level) => {
+    expect(rainLevel(range)).toBe(level)
+  })
+
+  it('rejects a range it does not know', () => {
+    expect(() => rainLevel('mucho')).toThrow('Unknown range')
+  })
+})
+
+describe('landslide events', () => {
+  it('names the type from the second code', () => {
+    expect(landslideType('1000|1300|1310')).toBe('Deslizamiento')
+    expect(landslideType(null)).toBe('Movimiento en masa')
+  })
+
+  it('keeps only the records marked for publication', () => {
+    expect(isPublished('Publicable')).toBe(true)
+    expect(isPublished('No Publicable')).toBe(false)
+    expect(isPublished(null)).toBe(false)
+  })
+})
+
+describe('faultActivity', () => {
+  it.each([
+    ['003', 'active'],
+    ['014', 'possible'],
+    ['027', 'quaternary'],
+    ['024', null],
+    ['060', null],
+  ])('reads the symbol %s as %s', (symbol, activity) => {
+    expect(faultActivity(symbol)).toBe(activity)
+  })
+})
+
+describe('earthquakes', () => {
+  it('joins the day and the clock of a record', () => {
+    expect(toIsoTime(Date.UTC(1970, 4, 31), '20:23:28')).toBe('1970-05-31T20:23:28.000Z')
+    expect(toIsoTime(Date.UTC(1604, 10, 24), '')).toBe('1604-11-24T00:00:00.000Z')
+  })
+
+  it('shows strong earthquakes from farther away', () => {
+    expect([8, 6.2, 5, 3.1].map(firstVisibleZoom)).toEqual([4, 5, 6, 7])
+  })
+})
+
+describe('rain stations', () => {
+  const reading = { today: 3, todayLimit: 10, recent: 20, recentLimit: 40 }
+
+  it('warns when either limit is reached', () => {
+    expect(isAboveLimit(reading)).toBe(false)
+    expect(isAboveLimit({ ...reading, today: 10 })).toBe(true)
+    expect(isAboveLimit({ ...reading, recent: 41 })).toBe(true)
+  })
+
+  it('ignores a missing limit', () => {
+    expect(isAboveLimit({ ...reading, todayLimit: 0, recentLimit: 0 })).toBe(false)
+  })
+
+  it('reads dates written day first', () => {
+    expect(toIsoDate('9/12/2026')).toBe('2026-12-09')
+    expect(() => toIsoDate('ayer')).toThrow('Unknown date')
+  })
+})
+
+describe('groupCriticalPoints', () => {
+  const record = (lng: number, year: number | null, sector: string) => ({
+    position: [lng, -14] as [number, number],
+    year,
+    sector,
+    river: 'Ica',
+  })
+
+  it('merges yearly records of one place', () => {
+    const points = groupCriticalPoints([
+      record(-75.7, 2018, 'Mollendo'),
+      record(-75.7, 2017, 'Ica'),
+      record(-75.7, 2020, 'Mollendo'),
+    ])
+    expect(points).toEqual([
+      { position: [-75.7, -14], sector: 'Mollendo', river: 'Ica', years: '2017-2020' },
+    ])
+  })
+
+  it('keeps different places apart', () => {
+    expect(groupCriticalPoints([record(-75.7, 2018, 'A'), record(-75.6, 2018, 'B')])).toHaveLength(
+      2,
+    )
+  })
+
+  it('handles single and missing years', () => {
+    expect(groupCriticalPoints([record(-75.7, 2018, 'A')])[0]?.years).toBe('2018')
+    expect(groupCriticalPoints([record(-75.7, null, 'A')])[0]?.years).toBeNull()
+  })
+})
+
+describe('summarizeLevels', () => {
+  it('turns pixel counts into rounded percentages', () => {
+    expect(summarizeLevels([250, 500, 125, 125, 0])).toEqual([50, 12.5, 12.5, 0])
+  })
+
+  it('survives an area without pixels', () => {
+    expect(summarizeLevels([0, 0, 0, 0, 0])).toEqual([0, 0, 0, 0])
+  })
+})
+
+describe('hasEnoughData', () => {
+  it('spots an area with almost no mapped zones', () => {
+    expect(hasEnoughData([10_000, 1, 0, 0, 0])).toBe(false)
+    expect(hasEnoughData([0, 0, 0, 0, 0])).toBe(false)
+    expect(hasEnoughData([250, 500, 125, 125, 0])).toBe(true)
+  })
+})
+
+describe('isMissingUnder', () => {
+  const districts = ['110101', '110102', '120101']
+
+  it('needs every district of the area to lack data', () => {
+    expect(isMissingUnder(districts, new Set(['110101']), '110101')).toBe(true)
+    expect(isMissingUnder(districts, new Set(['110101']), '1101')).toBe(false)
+    expect(isMissingUnder(districts, new Set(['110101', '110102']), '11')).toBe(true)
+  })
+
+  it('does not call an unknown area missing', () => {
+    expect(isMissingUnder(districts, new Set(), '15')).toBe(false)
+  })
+})
+
+describe('sumUnder', () => {
+  it('adds the counts of the districts inside an area', () => {
+    const counts = new Map([
+      ['110101', 2],
+      ['110205', 3],
+      ['120101', 9],
+    ])
+    expect(sumUnder(counts, '11')).toBe(5)
+    expect(sumUnder(counts, '15')).toBe(0)
+  })
+})
+
+describe('sumLevelCounts', () => {
+  it('adds the districts of an area by code prefix', () => {
+    const counts = new Map([
+      ['110101', [1, 2, 3, 4, 0]],
+      ['110102', [1, 1, 1, 1, 0]],
+      ['120101', [9, 9, 9, 9, 9]],
+    ])
+    expect(sumLevelCounts(counts, '1101')).toEqual([2, 3, 4, 5, 0])
+  })
+})
+
+describe('formatPlaceName', () => {
+  it.each([
+    ['CARMEN DE LA LEGUA REYNOSO', 'Carmen de la Legua Reynoso'],
+    ['LA TINGUIÑA', 'La Tinguiña'],
+    ['HUANUCO', 'Huánuco'],
+    ['SAN MARTIN', 'San Martín'],
+  ])('formats %s', (raw, formatted) => {
+    expect(formatPlaceName(raw)).toBe(formatted)
+  })
+})

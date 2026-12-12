@@ -1,0 +1,58 @@
+import { readFile, rename, stat, writeFile } from 'node:fs/promises'
+import { z } from 'zod'
+import type { HazardId } from '../../lib/hazards.ts'
+import { manifestSchema, type Manifest, type ManifestLayer } from '../../lib/manifest.ts'
+import { CATALOG_PATH, MANIFEST_PATH } from '../lib/paths.ts'
+import { SEISMIC_DISTRICTS } from '../sources.ts'
+import { inputFile } from './cache.ts'
+import { readReportedEarthquakes } from './hazards/earthquake.ts'
+
+const catalogSchema = z.object({
+  layers: z.array(z.object({ id: z.string(), producer: z.string(), sourceUrl: z.url() })),
+})
+
+const peruDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' })
+const receiptSchema = z.object({ count: z.number() })
+
+const describeSource = async (id: string) => {
+  if (id === SEISMIC_DISTRICTS.id)
+    return {
+      producer: SEISMIC_DISTRICTS.producer,
+      sourceUrl: SEISMIC_DISTRICTS.url,
+      count: SEISMIC_DISTRICTS.count,
+    }
+  const { layers } = catalogSchema.parse(JSON.parse(await readFile(CATALOG_PATH, 'utf8')))
+  const layer = layers.find((candidate) => candidate.id === id)
+  if (!layer) throw new Error(`Layer ${id} is not in the catalog`)
+  const { count } = receiptSchema.parse(JSON.parse(await readFile(inputFile(id), 'utf8')))
+  return { producer: layer.producer, sourceUrl: layer.sourceUrl, count }
+}
+
+export const describeLayer = async (
+  hazard: HazardId,
+  { id, title }: { id: string; title: string },
+): Promise<ManifestLayer> => {
+  const { mtime } = await stat(inputFile(id))
+  return { id, hazard, title, retrievedAt: peruDate.format(mtime), ...(await describeSource(id)) }
+}
+
+export const findLatestEarthquake = async (): Promise<Manifest['latestEarthquake']> => {
+  const earthquakes = await Array.fromAsync(readReportedEarthquakes())
+  const latest = earthquakes.toSorted((a, b) => b.occurredAt.localeCompare(a.occurredAt))[0]
+  if (!latest) return null
+  const [lng, lat] = latest.position
+  return {
+    lng,
+    lat,
+    magnitude: latest.magnitude,
+    depth: latest.depth ?? 0,
+    place: latest.place ?? '',
+    occurredAt: latest.occurredAt,
+  }
+}
+
+export const writeManifest = async (manifest: Manifest) => {
+  const content = `${JSON.stringify(manifestSchema.parse(manifest), null, 2)}\n`
+  await writeFile(`${MANIFEST_PATH}.tmp`, content)
+  await rename(`${MANIFEST_PATH}.tmp`, MANIFEST_PATH)
+}

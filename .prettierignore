@@ -1,0 +1,7 @@
+data
+docs
+pnpm-lock.yaml
+next-env.d.ts
+public
+.next
+.github/modernize

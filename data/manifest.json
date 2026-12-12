@@ -1,0 +1,217 @@
+{
+  "updatedAt": "2026-12-12T17:28:20.781Z",
+  "files": {
+    "basemap": "peru-basemap.pmtiles",
+    "boundaries": "boundaries.pmtiles",
+    "flood": "flood-detail.pmtiles",
+    "landslide": "landslide-detail.pmtiles",
+    "hazards": "hazards-detail.pmtiles"
+  },
+  "overviews": {
+    "flood": {
+      "light": "flood-overview-light.pmtiles",
+      "dark": "flood-overview-dark.pmtiles"
+    },
+    "landslide": {
+      "light": "landslide-overview-light.pmtiles",
+      "dark": "landslide-overview-dark.pmtiles"
+    },
+    "earthquake": {
+      "light": "earthquake-overview-light.pmtiles",
+      "dark": "earthquake-overview-dark.pmtiles"
+    },
+    "volcano": {
+      "light": "volcano-overview-light.pmtiles",
+      "dark": "volcano-overview-dark.pmtiles"
+    },
+    "cold": {
+      "light": "cold-overview-light.pmtiles",
+      "dark": "cold-overview-dark.pmtiles"
+    },
+    "rain": {
+      "light": "rain-overview-light.pmtiles",
+      "dark": "rain-overview-dark.pmtiles"
+    }
+  },
+  "layers": [
+    {
+      "id": "ingemmet-faults",
+      "hazard": "fault",
+      "title": "Fallas geológicas",
+      "producer": "INGEMMET",
+      "sourceUrl": "https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_NEOTECTONICO/MapServer/1",
+      "retrievedAt": "2026-12-11",
+      "count": 7268
+    },
+    {
+      "id": "ingemmet-active-volcanoes",
+      "hazard": "volcano",
+      "title": "Volcanes activos",
+      "producer": "INGEMMET",
+      "sourceUrl": "https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_VOLCANES/MapServer/0",
+      "retrievedAt": "2026-12-11",
+      "count": 10
+    },
+    {
+      "id": "ingemmet-other-volcanoes",
+      "hazard": "volcano",
+      "title": "Volcanes potencialmente activos",
+      "producer": "INGEMMET",
+      "sourceUrl": "https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_VOLCANES/MapServer/1",
+      "retrievedAt": "2026-12-11",
+      "count": 391
+    },
+    {
+      "id": "ingemmet-ubinas-hazard",
+      "hazard": "volcano",
+      "title": "Mapa de peligro del Ubinas",
+      "producer": "INGEMMET",
+      "sourceUrl": "https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_VOLCANES/MapServer/4",
+      "retrievedAt": "2026-12-11",
+      "count": 17
+    },
+    {
+      "id": "ingemmet-sabancaya-hazard",
+      "hazard": "volcano",
+      "title": "Mapa de peligro del Sabancaya",
+      "producer": "INGEMMET",
+      "sourceUrl": "https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_VOLCANES/MapServer/7",
+      "retrievedAt": "2026-12-11",
+      "count": 15
+    },
+    {
+      "id": "ingemmet-misti-hazard",
+      "hazard": "volcano",
+      "title": "Mapa de peligro del Misti",
+      "producer": "INGEMMET",
+      "sourceUrl": "https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_VOLCANES/MapServer/17",
+      "retrievedAt": "2026-12-11",
+      "count": 25
+    },
+    {
+      "id": "ingemmet-ticsani-low",
+      "hazard": "volcano",
+      "title": "Mapa de peligro bajo del Ticsani",
+      "producer": "INGEMMET",
+      "sourceUrl": "https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_VOLCANES/MapServer/30",
+      "retrievedAt": "2026-12-11",
+      "count": 1
+    },
+    {
+      "id": "ingemmet-ticsani-moderate",
+      "hazard": "volcano",
+      "title": "Mapa de peligro moderado del Ticsani",
+      "producer": "INGEMMET",
+      "sourceUrl": "https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_VOLCANES/MapServer/31",
+      "retrievedAt": "2026-12-11",
+      "count": 1
+    },
+    {
+      "id": "ingemmet-ticsani-high",
+      "hazard": "volcano",
+      "title": "Mapa de peligro alto del Ticsani",
+      "producer": "INGEMMET",
+      "sourceUrl": "https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_VOLCANES/MapServer/32",
+      "retrievedAt": "2026-12-11",
+      "count": 1
+    },
+    {
+      "id": "senamhi-annual-frost",
+      "hazard": "cold",
+      "title": "Días con helada al año",
+      "producer": "SENAMHI",
+      "sourceUrl": "https://idesep.senamhi.gob.pe/geoserver/ows",
+      "retrievedAt": "2026-12-12",
+      "count": 4390
+    },
+    {
+      "id": "senamhi-annual-precipitation",
+      "hazard": "rain",
+      "title": "Lluvia total al año",
+      "producer": "SENAMHI",
+      "sourceUrl": "https://idesep.senamhi.gob.pe/geoserver/ows",
+      "retrievedAt": "2026-12-11",
+      "count": 57680
+    },
+    {
+      "id": "senamhi-precipitation-thresholds",
+      "hazard": "rain",
+      "title": "Estaciones de lluvia",
+      "producer": "SENAMHI",
+      "sourceUrl": "https://idesep.senamhi.gob.pe/geoserver/ows",
+      "retrievedAt": "2026-12-12",
+      "count": 218
+    },
+    {
+      "id": "cenepred-seismic-districts",
+      "hazard": "earthquake",
+      "title": "Susceptibilidad a sismos y tsunami por distrito",
+      "producer": "CENEPRED",
+      "sourceUrl": "https://sigrid.cenepred.gob.pe/sigridv3/escenarios",
+      "retrievedAt": "2026-12-11",
+      "count": 1891
+    },
+    {
+      "id": "ingemmet-earthquakes",
+      "hazard": "earthquake",
+      "title": "Sismos históricos hasta 2023",
+      "producer": "INGEMMET",
+      "sourceUrl": "https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_NEOTECTONICO/MapServer/5",
+      "retrievedAt": "2026-12-11",
+      "count": 24639
+    },
+    {
+      "id": "igp-reported-earthquakes",
+      "hazard": "earthquake",
+      "title": "Sismos reportados este año",
+      "producer": "IGP",
+      "sourceUrl": "https://ide.igp.gob.pe/arcgis/rest/services/monitoreocensis/SismosReportados/MapServer/0",
+      "retrievedAt": "2026-12-12",
+      "count": 862
+    },
+    {
+      "id": "ingemmet-flood-susceptibility",
+      "hazard": "flood",
+      "title": "Susceptibilidad a inundación de ríos",
+      "producer": "INGEMMET",
+      "sourceUrl": "https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_SUSCEPTIBILIDAD_INUNDACION_FLUVIAL_MIL1/MapServer/0",
+      "retrievedAt": "2026-12-11",
+      "count": 2293120
+    },
+    {
+      "id": "ana-critical-points",
+      "hazard": "flood",
+      "title": "Puntos críticos de ríos",
+      "producer": "ANA",
+      "sourceUrl": "https://geosnirh.ana.gob.pe/server/rest/services/P%C3%BAblico/PuntosCriticos/MapServer/125",
+      "retrievedAt": "2026-12-12",
+      "count": 11023
+    },
+    {
+      "id": "ingemmet-landslide-susceptibility",
+      "hazard": "landslide",
+      "title": "Susceptibilidad a movimientos en masa",
+      "producer": "INGEMMET",
+      "sourceUrl": "https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_SUSCEPTIBLE_MOV_MASA_REGIONAL/MapServer/1",
+      "retrievedAt": "2026-12-11",
+      "count": 4685479
+    },
+    {
+      "id": "ingemmet-geological-hazards",
+      "hazard": "landslide",
+      "title": "Deslizamientos, huaicos y caídas registrados",
+      "producer": "INGEMMET",
+      "sourceUrl": "https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_PELIGROS_GEOLOGICOS/MapServer/0",
+      "retrievedAt": "2026-12-11",
+      "count": 28927
+    }
+  ],
+  "latestEarthquake": {
+    "lng": -74.52,
+    "lat": -7.57,
+    "magnitude": 3.8,
+    "depth": 138,
+    "place": "59 km al SE de Contamana, Ucayali - Loreto",
+    "occurredAt": "2026-12-12T11:05:28.000Z"
+  }
+}

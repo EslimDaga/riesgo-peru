@@ -1,0 +1,389 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --background: #efe7d8;
+  --foreground: #1b2322;
+  --card: #ffffff;
+  --card-foreground: #1b2322;
+  --popover: #ffffff;
+  --popover-foreground: #1b2322;
+  --primary: #0b5c63;
+  --primary-foreground: #ffffff;
+  --secondary: #f4f1e9;
+  --secondary-foreground: #1b2322;
+  --muted: #f4f1e9;
+  --muted-foreground: #5a6461;
+  --accent: #f4f1e9;
+  --accent-foreground: #1b2322;
+  --destructive: #a3271f;
+  --border: #e4e1d8;
+  --input: #a9aba2;
+  --ring: #0b5c63;
+  --meter-off: #dad8d2;
+  --level-1: #f4d06f;
+  --level-2: #ec8b33;
+  --level-3: #c2352b;
+  --level-4: #5e1230;
+  --fault-active: #b3261e;
+  --fault-possible: #d9731a;
+  --fault-quaternary: #6b6455;
+}
+
+[data-hazard='cold'] {
+  --level-1: #c9d3ee;
+  --level-2: #8c9fdb;
+  --level-3: #5560b5;
+  --level-4: #2b2a6b;
+}
+
+[data-hazard='rain'] {
+  --level-1: #bfe0d6;
+  --level-2: #6db5b0;
+  --level-3: #2a7c93;
+  --level-4: #12405f;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #1b1f22;
+  --foreground: #f2f1ee;
+  --card: #181b1d;
+  --card-foreground: #f2f1ee;
+  --popover: #181b1d;
+  --popover-foreground: #f2f1ee;
+  --primary: #7fd3d3;
+  --primary-foreground: #10201f;
+  --secondary: #24292d;
+  --secondary-foreground: #f2f1ee;
+  --muted: #24292d;
+  --muted-foreground: #abb0b3;
+  --accent: #24292d;
+  --accent-foreground: #f2f1ee;
+  --destructive: #f0705c;
+  --border: #33393d;
+  --input: #6a7176;
+  --ring: #7fd3d3;
+  --meter-off: #454c51;
+  --level-1: #8c7636;
+  --level-2: #c4762e;
+  --level-3: #f0705c;
+  --level-4: #ffc2d4;
+  --fault-active: #ff8a75;
+  --fault-possible: #f0a84e;
+  --fault-quaternary: #9ba3a7;
+}
+
+.dark [data-hazard='cold'] {
+  --level-1: #3d4a78;
+  --level-2: #6a7cc0;
+  --level-3: #a3b1ea;
+  --level-4: #e6eaff;
+}
+
+.dark [data-hazard='rain'] {
+  --level-1: #2e5650;
+  --level-2: #3f8c86;
+  --level-3: #74c4c4;
+  --level-4: #d3f5ee;
+}
+
+@theme inline {
+  --font-sans: var(--font-bricolage), 'Helvetica Neue', sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-meter-off: var(--meter-off);
+  --ease-spring: linear(
+    0,
+    0.054,
+    0.18,
+    0.337,
+    0.496,
+    0.641,
+    0.763,
+    0.86,
+    0.931,
+    0.981,
+    1.012,
+    1.03,
+    1.037,
+    1.038,
+    1.035,
+    1.029,
+    1.023,
+    1.017,
+    1.012,
+    1.008,
+    1.004,
+    1.002,
+    1,
+    0.999,
+    1
+  );
+  --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-rise: rise 520ms var(--ease-glide) both;
+  --animate-pop: pop 480ms var(--ease-spring) both;
+  --animate-drop: drop 620ms var(--ease-spring) both;
+  --animate-ripple: ripple 1.5s var(--ease-glide) 220ms 2 both;
+  --animate-sonar: sonar 2.2s ease-out infinite both;
+  --animate-unroll: unroll 900ms var(--ease-glide) 120ms both;
+  --shadow-float: 0 0 0 1px rgb(27 35 34 / 0.05), 0 2px 8px rgb(0 0 0 / 0.14);
+  --shadow-panel: 0 0 0 1px rgb(27 35 34 / 0.05), 0 10px 34px rgb(60 45 20 / 0.2);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: 0.7;
+  }
+}
+
+@keyframes drop {
+  from {
+    opacity: 0;
+    translate: 0 -46px;
+    scale: 0.6;
+  }
+}
+
+@keyframes ripple {
+  from {
+    opacity: 1;
+    scale: 1;
+  }
+
+  to {
+    opacity: 0;
+    scale: 4.2;
+  }
+}
+
+@keyframes sonar {
+  from {
+    opacity: 1;
+    scale: 1;
+  }
+
+  to {
+    opacity: 0;
+    scale: 2.8;
+  }
+}
+
+@keyframes unroll {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+@keyframes grow {
+  from {
+    scale: 1 0;
+  }
+}
+
+@keyframes wiggle {
+  30% {
+    rotate: -9deg;
+    scale: 1.14;
+  }
+
+  65% {
+    rotate: 6deg;
+    scale: 1.08;
+  }
+}
+
+@keyframes theme-reveal {
+  from {
+    clip-path: circle(0 at var(--reveal-x, 100%) var(--reveal-y, 0));
+  }
+
+  to {
+    clip-path: circle(150% at var(--reveal-x, 100%) var(--reveal-y, 0));
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled):not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-delay: 0s !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility bg-hatch {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--muted-foreground) 0 1px,
+    transparent 1px 4px
+  );
+}
+
+@utility stagger {
+  & > * {
+    animation: var(--animate-rise);
+  }
+
+  & > :nth-child(2) {
+    animation-delay: 50ms;
+  }
+
+  & > :nth-child(3) {
+    animation-delay: 100ms;
+  }
+
+  & > :nth-child(4) {
+    animation-delay: 150ms;
+  }
+
+  & > :nth-child(5) {
+    animation-delay: 200ms;
+  }
+
+  & > :nth-child(n + 6) {
+    animation-delay: 250ms;
+  }
+}
+
+@utility meter-grow {
+  & > rect {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: grow 620ms var(--ease-spring) both;
+  }
+
+  & > :nth-child(2) {
+    animation-delay: 70ms;
+  }
+
+  & > :nth-child(3) {
+    animation-delay: 140ms;
+  }
+
+  & > :nth-child(4) {
+    animation-delay: 210ms;
+  }
+}
+
+@utility icon-wiggle {
+  & svg {
+    animation: wiggle 620ms var(--ease-glide);
+  }
+}
+
+@utility tab-underline {
+  border-color: var(--foreground);
+
+  @supports (anchor-name: --active-tab) {
+    border-color: transparent;
+    anchor-name: --active-tab;
+  }
+}
+
+@utility tab-indicator {
+  display: none;
+
+  @supports (anchor-name: --active-tab) {
+    display: block;
+    position: absolute;
+    position-anchor: --active-tab;
+    bottom: 0;
+    left: anchor(left);
+    width: anchor-size(width);
+    height: 2px;
+    background: var(--foreground);
+    transition:
+      left 420ms var(--ease-glide),
+      width 420ms var(--ease-glide);
+  }
+}
+
+@utility reveal {
+  transition:
+    opacity 260ms var(--ease-glide),
+    translate 380ms var(--ease-glide),
+    scale 380ms var(--ease-glide),
+    display 260ms allow-discrete;
+
+  &[hidden] {
+    opacity: 0;
+    translate: 0 10px;
+    scale: 0.98;
+  }
+
+  @starting-style {
+    opacity: 0;
+    translate: 0 10px;
+    scale: 0.98;
+  }
+}
+
+::view-transition-old(root) {
+  animation: none;
+}
+
+::view-transition-new(root) {
+  animation: theme-reveal 560ms var(--ease-glide);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}
