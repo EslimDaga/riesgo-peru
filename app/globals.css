@@ -4,24 +4,35 @@
 
 :root {
   color-scheme: light;
-  --background: #efe7d8;
-  --foreground: #1b2322;
+  --background: #f4f1ea;
+  --foreground: #1f2423;
   --card: #ffffff;
-  --card-foreground: #1b2322;
+  --card-foreground: #1f2423;
   --popover: #ffffff;
-  --popover-foreground: #1b2322;
+  --popover-foreground: #1f2423;
   --primary: #0b5c63;
   --primary-foreground: #ffffff;
-  --secondary: #f4f1e9;
-  --secondary-foreground: #1b2322;
-  --muted: #f4f1e9;
-  --muted-foreground: #5a6461;
-  --accent: #f4f1e9;
-  --accent-foreground: #1b2322;
+  --secondary: #f5f5f4;
+  --secondary-foreground: #1f2423;
+  --muted: #f5f5f4;
+  --muted-foreground: #646a68;
+  --accent: #f5f5f4;
+  --accent-foreground: #1f2423;
   --destructive: #a3271f;
-  --border: #e4e1d8;
-  --input: #a9aba2;
+  --border: #e3e5e4;
+  --input: #b4b8b6;
   --ring: #0b5c63;
+  --hairline: rgb(0 0 0 / 0.04);
+  --primary-bright: #12868d;
+  --track: #ebecec;
+  --raised: #ffffff;
+  --tile-near: #e3f1f8;
+  --tile-near-foreground: #1f6b93;
+  --tile-place: #e2f1f0;
+  --tile-place-foreground: #0b5c63;
+  --brand-medium: #e8a33d;
+  --brand-high: #d8572a;
+  --brand-very-high: #7a1733;
   --meter-off: #dad8d2;
   --level-1: #f4d06f;
   --level-2: #ec8b33;
@@ -66,6 +77,17 @@
   --border: #33393d;
   --input: #6a7176;
   --ring: #7fd3d3;
+  --hairline: rgb(255 255 255 / 0.11);
+  --primary-bright: #a6e6e2;
+  --track: #0f1213;
+  --raised: #2d3338;
+  --tile-near: #1d3442;
+  --tile-near-foreground: #9ad0ee;
+  --tile-place: #1b3536;
+  --tile-place-foreground: #7fd3d3;
+  --brand-medium: #f0b254;
+  --brand-high: #e56a3d;
+  --brand-very-high: #a8324f;
   --meter-off: #454c51;
   --level-1: #8c7636;
   --level-2: #c4762e;
@@ -110,6 +132,13 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-primary-bright: var(--primary-bright);
+  --color-track: var(--track);
+  --color-raised: var(--raised);
+  --color-tile-near: var(--tile-near);
+  --color-tile-near-foreground: var(--tile-near-foreground);
+  --color-tile-place: var(--tile-place);
+  --color-tile-place-foreground: var(--tile-place-foreground);
   --color-meter-off: var(--meter-off);
   --ease-spring: linear(
     0,
@@ -140,19 +169,29 @@
   );
   --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
   --animate-rise: rise 520ms var(--ease-glide) both;
+  --animate-sheet: sheet 360ms var(--ease-glide) both;
   --animate-pop: pop 480ms var(--ease-spring) both;
   --animate-drop: drop 620ms var(--ease-spring) both;
   --animate-ripple: ripple 1.5s var(--ease-glide) 220ms 2 both;
   --animate-sonar: sonar 2.2s ease-out infinite both;
   --animate-unroll: unroll 900ms var(--ease-glide) 120ms both;
-  --shadow-float: 0 0 0 1px rgb(27 35 34 / 0.05), 0 2px 8px rgb(0 0 0 / 0.14);
-  --shadow-panel: 0 0 0 1px rgb(27 35 34 / 0.05), 0 10px 34px rgb(60 45 20 / 0.2);
+  --shadow-float:
+    0 0 0 1px var(--hairline), 0 2px 6px rgb(0 0 0 / 0.05), 0 4px 12px rgb(0 0 0 / 0.1);
+  --shadow-lift: 0 0 0 1px var(--hairline), 0 6px 20px rgb(0 0 0 / 0.16);
+  --shadow-panel: 0 0 0 1px var(--hairline), 0 8px 28px rgb(0 0 0 / 0.16);
 }
 
 @keyframes rise {
   from {
     opacity: 0;
     translate: 0 14px;
+  }
+}
+
+@keyframes sheet {
+  from {
+    opacity: 0;
+    translate: 0 28px;
   }
 }
 
@@ -346,7 +385,8 @@
     bottom: 0;
     left: anchor(left);
     width: anchor-size(width);
-    height: 2px;
+    height: 3px;
+    border-radius: 3px;
     background: var(--foreground);
     transition:
       left 420ms var(--ease-glide),

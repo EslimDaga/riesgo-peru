@@ -37,7 +37,7 @@ export const ShareButton = () => {
         type="button"
         aria-label="Compartir este mapa"
         onClick={handleClick}
-        className="grid size-11 place-items-center rounded-full bg-secondary transition-[scale,background-color] duration-200 ease-spring hover:bg-border active:scale-90"
+        className="grid size-11 place-items-center rounded-full transition-[scale,background-color] duration-200 ease-spring hover:bg-secondary active:scale-90"
       >
         {message === 'Enlace copiado' ? (
           <Icon icon={Tick02Icon} size={19} className="animate-pop" />

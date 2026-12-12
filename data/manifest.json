@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-12T17:28:20.781Z",
+  "updatedAt": "2026-12-12T18:06:40.028Z",
   "files": {
     "basemap": "peru-basemap.pmtiles",
     "boundaries": "boundaries.pmtiles",
@@ -213,5 +213,301 @@
     "depth": 138,
     "place": "59 km al SE de Contamana, Ucayali - Loreto",
     "occurredAt": "2026-12-12T11:05:28.000Z"
+  },
+  "suggestions": {
+    "flood": [
+      {
+        "code": "160101",
+        "name": "Iquitos, Loreto",
+        "reason": "35 % de su área en nivel alto o muy alto"
+      },
+      {
+        "code": "240101",
+        "name": "Tumbes",
+        "reason": "25 % de su área en nivel alto o muy alto"
+      },
+      {
+        "code": "200101",
+        "name": "Piura",
+        "reason": "14 % de su área en nivel alto o muy alto"
+      },
+      {
+        "code": "021801",
+        "name": "Chimbote, Áncash",
+        "reason": "119 puntos críticos de ríos"
+      },
+      {
+        "code": "110101",
+        "name": "Ica",
+        "reason": "21 puntos críticos de ríos"
+      },
+      {
+        "code": "200601",
+        "name": "Sullana, Piura",
+        "reason": "12 % de su área en nivel alto o muy alto"
+      },
+      {
+        "code": "220901",
+        "name": "Tarapoto, San Martín",
+        "reason": "15 % de su área en nivel alto o muy alto"
+      },
+      {
+        "code": "200401",
+        "name": "Chulucanas, Piura",
+        "reason": "26 % de su área en nivel alto o muy alto"
+      }
+    ],
+    "landslide": [
+      {
+        "code": "150118",
+        "name": "Lurigancho, Lima",
+        "reason": "67 % de su área en nivel alto o muy alto"
+      },
+      {
+        "code": "150132",
+        "name": "San Juan de Lurigancho, Lima",
+        "reason": "53 % de su área en nivel alto o muy alto"
+      },
+      {
+        "code": "080101",
+        "name": "Cusco",
+        "reason": "78 % de su área en nivel alto o muy alto"
+      },
+      {
+        "code": "090101",
+        "name": "Huancavelica",
+        "reason": "76 % de su área en nivel alto o muy alto"
+      },
+      {
+        "code": "150107",
+        "name": "Chaclacayo, Lima",
+        "reason": "80 % de su área en nivel alto o muy alto"
+      },
+      {
+        "code": "020101",
+        "name": "Huaraz, Áncash",
+        "reason": "44 % de su área en nivel alto o muy alto"
+      },
+      {
+        "code": "050101",
+        "name": "Ayacucho",
+        "reason": "67 % de su área en nivel alto o muy alto"
+      },
+      {
+        "code": "030101",
+        "name": "Abancay, Apurímac",
+        "reason": "55 % de su área en nivel alto o muy alto"
+      }
+    ],
+    "earthquake": [
+      {
+        "code": "070101",
+        "name": "Callao",
+        "reason": "Muy propenso a sismos y con peligro de tsunami"
+      },
+      {
+        "code": "150108",
+        "name": "Chorrillos, Lima",
+        "reason": "Muy propenso a sismos y con peligro de tsunami"
+      },
+      {
+        "code": "110501",
+        "name": "Pisco, Ica",
+        "reason": "Muy propenso a sismos y con peligro de tsunami"
+      },
+      {
+        "code": "150122",
+        "name": "Miraflores, Lima",
+        "reason": "Muy propenso a sismos y con peligro de tsunami"
+      },
+      {
+        "code": "230101",
+        "name": "Tacna",
+        "reason": "Muy propenso a sismos y con peligro de tsunami"
+      },
+      {
+        "code": "130101",
+        "name": "Trujillo, La Libertad",
+        "reason": "Muy propenso a sismos"
+      },
+      {
+        "code": "021801",
+        "name": "Chimbote, Áncash",
+        "reason": "Muy propenso a sismos y con peligro de tsunami"
+      },
+      {
+        "code": "020101",
+        "name": "Huaraz, Áncash",
+        "reason": "Propenso a sismos"
+      }
+    ],
+    "fault": [
+      {
+        "code": "210504",
+        "name": "Santa Rosa, Puno",
+        "reason": "270 tramos de falla"
+      },
+      {
+        "code": "040503",
+        "name": "Cabanaconde, Arequipa",
+        "reason": "119 tramos de falla"
+      },
+      {
+        "code": "022001",
+        "name": "Yungay, Áncash",
+        "reason": "31 tramos de falla"
+      },
+      {
+        "code": "020101",
+        "name": "Huaraz, Áncash",
+        "reason": "21 tramos de falla"
+      },
+      {
+        "code": "180101",
+        "name": "Moquegua",
+        "reason": "107 tramos de falla"
+      },
+      {
+        "code": "130901",
+        "name": "Huamachuco, La Libertad",
+        "reason": "42 tramos de falla"
+      },
+      {
+        "code": "021201",
+        "name": "Caraz, Áncash",
+        "reason": "28 tramos de falla"
+      },
+      {
+        "code": "080101",
+        "name": "Cusco",
+        "reason": "17 tramos de falla"
+      }
+    ],
+    "volcano": [
+      {
+        "code": "040101",
+        "name": "Arequipa",
+        "reason": "42 % de su área en nivel alto o muy alto"
+      },
+      {
+        "code": "040102",
+        "name": "Alto Selva Alegre, Arequipa",
+        "reason": "67 % de su área en nivel alto o muy alto"
+      },
+      {
+        "code": "040106",
+        "name": "Chiguata, Arequipa",
+        "reason": "35 % de su área en nivel alto o muy alto"
+      },
+      {
+        "code": "040103",
+        "name": "Cayma, Arequipa",
+        "reason": "27 % de su área en nivel alto o muy alto"
+      },
+      {
+        "code": "040110",
+        "name": "Miraflores, Arequipa",
+        "reason": "69 % de su área en nivel alto o muy alto"
+      },
+      {
+        "code": "040109",
+        "name": "Mariano Melgar, Arequipa",
+        "reason": "68 % de su área en nivel alto o muy alto"
+      },
+      {
+        "code": "040112",
+        "name": "Paucarpata, Arequipa",
+        "reason": "21 % de su área en nivel alto o muy alto"
+      },
+      {
+        "code": "040104",
+        "name": "Cerro Colorado, Arequipa",
+        "reason": "1 volcán"
+      }
+    ],
+    "cold": [
+      {
+        "code": "040505",
+        "name": "Caylloma, Arequipa",
+        "reason": "Sobre todo más de 180 días de helada al año"
+      },
+      {
+        "code": "210301",
+        "name": "Macusani, Puno",
+        "reason": "Sobre todo 90 a 180 días de helada al año"
+      },
+      {
+        "code": "211101",
+        "name": "Juliaca, Puno",
+        "reason": "Sobre todo 90 a 180 días de helada al año"
+      },
+      {
+        "code": "210101",
+        "name": "Puno",
+        "reason": "Sobre todo 90 a 180 días de helada al año"
+      },
+      {
+        "code": "190101",
+        "name": "Chaupimarca, Pasco",
+        "reason": "Sobre todo 90 a 180 días de helada al año"
+      },
+      {
+        "code": "090101",
+        "name": "Huancavelica",
+        "reason": "Sobre todo 90 a 180 días de helada al año"
+      },
+      {
+        "code": "120101",
+        "name": "Huancayo, Junín",
+        "reason": "Sobre todo 30 a 90 días de helada al año"
+      },
+      {
+        "code": "080101",
+        "name": "Cusco",
+        "reason": "Sobre todo 30 a 90 días de helada al año"
+      }
+    ],
+    "rain": [
+      {
+        "code": "160101",
+        "name": "Iquitos, Loreto",
+        "reason": "Sobre todo 1500 a 3000 mm al año"
+      },
+      {
+        "code": "220101",
+        "name": "Moyobamba, San Martín",
+        "reason": "Sobre todo 1500 a 3000 mm al año"
+      },
+      {
+        "code": "081304",
+        "name": "Machupicchu, Cusco",
+        "reason": "Sobre todo 1500 a 3000 mm al año"
+      },
+      {
+        "code": "220901",
+        "name": "Tarapoto, San Martín",
+        "reason": "Sobre todo 700 a 1500 mm al año"
+      },
+      {
+        "code": "250101",
+        "name": "Calleria, Ucayali",
+        "reason": "Sobre todo 1500 a 3000 mm al año"
+      },
+      {
+        "code": "170101",
+        "name": "Tambopata, Madre de Dios",
+        "reason": "Sobre todo 1500 a 3000 mm al año"
+      },
+      {
+        "code": "100601",
+        "name": "Rupa-rupa, Huánuco",
+        "reason": "Sobre todo 1500 a 3000 mm al año"
+      },
+      {
+        "code": "080101",
+        "name": "Cusco",
+        "reason": "Sobre todo 700 a 1500 mm al año"
+      }
+    ]
   }
 }

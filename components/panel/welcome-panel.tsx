@@ -7,6 +7,7 @@ import { joinNames } from '@/lib/format'
 import { HAZARD_QUESTIONS } from '@/lib/hazard-intro'
 import { producersOf } from '@/lib/manifest-layers'
 import { useMapStore } from '@/lib/map-store'
+import { SuggestedPlaces } from './suggested-places'
 
 const LatestEarthquakeCard = dynamic(() =>
   import('./latest-earthquake-card').then((module) => module.LatestEarthquakeCard),
@@ -17,15 +18,16 @@ export const WelcomePanel = () => {
   const hazard = useMapStore((state) => state.hazard)
   return (
     <div className="pb-5">
-      <h1 className="text-[26px] leading-8 font-semibold tracking-tight text-balance">
+      <h1 className="text-[23px] leading-7.5 md:text-[28px] md:leading-8.5 font-bold tracking-[-0.025em] text-balance">
         {HAZARD_QUESTIONS[hazard]}
       </h1>
-      <p className="mt-2 text-base text-pretty text-muted-foreground">
-        Busca tu distrito o dirección, o toca el mapa para ver ese punto.
+      <p className="mt-1 text-base md:mt-2 text-pretty text-muted-foreground">
+        Escribe tu dirección o toca el mapa.
       </p>
-      <Legend className="mt-4 lg:hidden" />
+      <Legend className="mt-3 lg:hidden" />
       {hazard === 'earthquake' && <LatestEarthquakeCard />}
-      <p className="mt-4 border-t pt-3 text-[13px] text-pretty text-muted-foreground">
+      <SuggestedPlaces />
+      <p className="mt-3 border-t pt-4 text-[13px] text-pretty text-muted-foreground">
         Datos de {joinNames(producersOf(manifest, hazard))}. Mapa: © OpenStreetMap. Sitio no
         oficial: no reemplaza una evaluación de riesgo.
       </p>

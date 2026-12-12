@@ -23,7 +23,7 @@ export const ThemeToggle = () => (
     type="button"
     aria-label="Cambiar entre modo claro y oscuro"
     onClick={(event) => revealTheme(event.currentTarget)}
-    className="grid size-11 place-items-center rounded-full bg-secondary transition-[scale,background-color] duration-200 ease-spring hover:bg-border active:scale-90"
+    className="grid size-11 place-items-center rounded-full transition-[scale,background-color] duration-200 ease-spring hover:bg-secondary active:scale-90"
   >
     <Icon icon={Moon02Icon} size={19} className="dark:hidden" />
     <Icon icon={Sun03Icon} size={19} className="hidden dark:block" />

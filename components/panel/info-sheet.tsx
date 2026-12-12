@@ -48,7 +48,7 @@ export const InfoSheet = ({ children }: { children: ReactNode }) => {
     <main
       style={{ '--sheet-height': `${height}dvh` }}
       className={clsx(
-        'pointer-events-auto absolute inset-x-0 bottom-0 z-10 flex h-(--sheet-height) flex-col rounded-t-2xl bg-card text-card-foreground shadow-panel md:inset-x-auto md:top-6 md:bottom-auto md:left-6 md:h-auto md:max-h-[calc(100%-3rem)] md:w-102 md:overflow-hidden md:rounded-xl',
+        'pointer-events-auto absolute inset-x-0 bottom-0 z-10 flex h-(--sheet-height) flex-col rounded-t-3xl bg-card text-card-foreground shadow-panel md:inset-x-auto md:top-6 md:bottom-auto md:left-6 md:h-auto md:max-h-[calc(100%-3rem)] md:w-102 md:overflow-hidden md:rounded-3xl',
         drag === 0 && 'transition-[height] duration-500 ease-spring',
       )}
     >

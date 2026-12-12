@@ -13,6 +13,8 @@ const layerSchema = z.object({
 
 const overviewSchema = z.object({ light: z.string(), dark: z.string() })
 
+const suggestionSchema = z.object({ code: z.string(), name: z.string(), reason: z.string() })
+
 const latestEarthquakeSchema = z.object({
   lng: z.number(),
   lat: z.number(),
@@ -34,8 +36,10 @@ export const manifestSchema = z.object({
   overviews: z.record(z.enum(ZONED_HAZARD_IDS), overviewSchema),
   layers: z.array(layerSchema).min(1),
   latestEarthquake: latestEarthquakeSchema.nullable(),
+  suggestions: z.record(z.enum(HAZARD_IDS), z.array(suggestionSchema)),
 })
 
 export type ManifestLayer = z.infer<typeof layerSchema>
+export type Suggestion = z.infer<typeof suggestionSchema>
 export type LatestEarthquake = z.infer<typeof latestEarthquakeSchema>
 export type Manifest = z.infer<typeof manifestSchema>

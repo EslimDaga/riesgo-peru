@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useId } from 'react'
 import { useManifest } from '@/components/app-providers'
 import { ThemeToggle } from '@/components/header/theme-toggle'
-import { HazardIcon } from '@/components/hazard-icon'
+import { HazardTile } from '@/components/hazard-tile'
 import { Icon } from '@/components/ui/icon'
 import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
@@ -79,7 +79,7 @@ export const LayersPanel = ({ open }: { open: boolean }) => {
     <aside
       hidden={!open}
       aria-label="Capas"
-      className="reveal pointer-events-auto absolute inset-x-0 bottom-0 z-20 max-h-[84dvh] overflow-y-auto rounded-t-2xl bg-card px-5 pt-4 pb-5 text-card-foreground shadow-panel md:inset-x-auto md:top-6 md:right-6 md:bottom-auto md:max-h-[calc(100%-3rem)] md:w-92 md:rounded-xl md:px-6"
+      className="reveal pointer-events-auto absolute inset-x-0 bottom-0 z-20 max-h-[84dvh] overflow-y-auto rounded-t-3xl bg-card px-5 pt-4 pb-5 text-card-foreground shadow-panel md:inset-x-auto md:top-6 md:right-6 md:bottom-auto md:max-h-[calc(100%-3rem)] md:w-92 md:rounded-3xl md:px-6"
     >
       <div className="flex items-center justify-between">
         <h2 className="text-[22px] font-semibold">Capas</h2>
@@ -93,8 +93,8 @@ export const LayersPanel = ({ open }: { open: boolean }) => {
         </button>
       </div>
       <div key={hazard} className="stagger">
-        <h3 className="flex items-center gap-4 pt-1 pb-2">
-          <HazardIcon id={hazard} size={24} />
+        <h3 className="flex items-center gap-4 pt-2 pb-3">
+          <HazardTile id={hazard} />
           <span>
             <span className="block text-base leading-5 font-medium">{HAZARD_LABELS[hazard]}</span>
             <span className="block text-sm text-muted-foreground">

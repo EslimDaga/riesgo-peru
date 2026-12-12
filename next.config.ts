@@ -12,6 +12,7 @@ const securityHeaders = [
 
 const config: NextConfig = {
   poweredByHeader: false,
+  outputFileTracingIncludes: { '/api/addresses': ['./public/places.json'] },
   experimental: {
     turbopackChunking: {
       minChunkSize: 60_000,

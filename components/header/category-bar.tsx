@@ -7,9 +7,9 @@ import { HAZARD_IDS, HAZARD_LABELS } from '@/lib/hazards'
 import { useMapStore } from '@/lib/map-store'
 
 const chipStyles =
-  'h-11 rounded-full border px-4 text-sm font-semibold transition-[scale,background-color,color] duration-200 ease-spring active:scale-95'
+  'h-11 rounded-full px-4 text-sm font-semibold transition-[scale,background-color,color] duration-200 ease-spring active:scale-95 max-md:shadow-float'
 const tabStyles =
-  'md:h-17 md:flex-col md:justify-center md:gap-1.5 md:rounded-none md:border-0 md:border-b-2 md:border-transparent md:bg-transparent md:px-1 md:text-[13px]'
+  'md:h-18 md:rounded-none md:border-b-[3px] md:border-transparent md:bg-transparent md:px-0.5'
 
 export const CategoryBar = () => {
   const selected = useMapStore((state) => state.hazard)
@@ -28,7 +28,7 @@ export const CategoryBar = () => {
       ref={barRef}
       role="group"
       aria-label="Peligros"
-      className="pointer-events-auto relative flex min-w-0 items-center gap-2 overflow-x-auto scrollbar-none px-4 py-1 md:gap-6 md:px-0 md:py-0 lg:gap-8"
+      className="pointer-events-auto relative flex min-w-0 items-center gap-2 overflow-x-auto scrollbar-none px-4 pb-4 md:mx-auto md:w-fit md:max-w-full md:gap-6 md:px-0 md:pb-0"
     >
       {HAZARD_IDS.map((id) => {
         const active = id === selected
@@ -43,11 +43,13 @@ export const CategoryBar = () => {
               chipStyles,
               tabStyles,
               active
-                ? 'icon-wiggle border-foreground bg-foreground text-card md:tab-underline md:text-foreground'
-                : 'border-input bg-card text-foreground md:font-medium md:text-muted-foreground md:hover:text-foreground',
+                ? 'icon-wiggle bg-foreground text-card md:tab-underline md:text-foreground'
+                : 'bg-card text-foreground md:font-medium md:text-muted-foreground md:hover:text-foreground',
             )}
           >
-            <HazardIcon id={id} />
+            <span className="md:max-xl:hidden">
+              <HazardIcon id={id} size={22} />
+            </span>
             {HAZARD_LABELS[id]}
           </button>
         )

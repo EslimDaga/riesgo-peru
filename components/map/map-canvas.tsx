@@ -24,12 +24,12 @@ const DESKTOP_PADDING: Padding = { top: 40, right: 40, bottom: 130, left: 460 }
 const selectionPadding = (): Padding =>
   matchMedia(DESKTOP_QUERY).matches
     ? DESKTOP_PADDING
-    : { top: 136, right: 20, bottom: Math.round(window.innerHeight * 0.48), left: 20 }
+    : { top: 148, right: 20, bottom: Math.round(window.innerHeight * 0.48), left: 20 }
 
 const countryPadding = (): Padding =>
   matchMedia(DESKTOP_QUERY).matches
     ? { ...DESKTOP_PADDING, top: 24, bottom: 24 }
-    : { top: 124, right: 8, bottom: 210, left: 8 }
+    : { top: 132, right: 8, bottom: 210, left: 8 }
 
 const visibleView = (map: MapLibreMap) => {
   const { clientWidth, clientHeight } = map.getContainer()

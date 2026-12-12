@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { BrandMark } from '@/components/brand-mark'
+import { Brand } from '@/components/brand-mark'
 import { HazardIcon } from '@/components/hazard-icon'
 import { formatCount, formatDate, formatLimaTime } from '@/lib/format'
 import { HAZARD_IDS, HAZARD_LABELS, type HazardId } from '@/lib/hazards'
@@ -43,7 +43,7 @@ const SourceItem = ({ title, producer, count, retrievedAt, sourceUrl }: Manifest
 )
 
 const HazardSources = ({ hazard, layers }: { hazard: HazardId; layers: ManifestLayer[] }) => (
-  <section className="rounded-xl bg-card px-5 pt-5 shadow-float">
+  <section className="rounded-3xl bg-card px-6 pt-5 shadow-float">
     <h2 className="flex items-center gap-3 text-[22px] font-semibold">
       <HazardIcon id={hazard} size={24} />
       {HAZARD_LABELS[hazard]}
@@ -60,9 +60,8 @@ const SourcesPage = async () => {
   const manifest = await readManifest()
   return (
     <main className="mx-auto min-h-dvh max-w-2xl px-5 py-8">
-      <Link href="/" className="flex items-center gap-2.5 text-xl font-bold tracking-tight">
-        <BrandMark className="size-7.5 text-primary" />
-        Riesgo Perú
+      <Link href="/" className="inline-block rounded-lg">
+        <Brand />
       </Link>
       <h1 className="mt-10 text-[32px] leading-10 font-semibold tracking-tight">
         De dónde salen los datos

@@ -77,7 +77,7 @@ export const ImageDialog = () => {
       aria-labelledby="image-dialog-title"
       onClose={() => setPanel(null)}
       onClick={(event) => event.target === event.currentTarget && event.currentTarget.close()}
-      className="m-auto max-h-[94dvh] w-[min(27rem,calc(100vw-1.5rem))] animate-pop rounded-xl bg-card text-card-foreground shadow-panel backdrop:bg-black/50 backdrop:transition-opacity backdrop:duration-300 backdrop:starting:opacity-0"
+      className="m-auto max-h-[94dvh] w-[min(27rem,calc(100vw-1.5rem))] animate-pop rounded-3xl bg-card text-card-foreground shadow-panel backdrop:bg-black/50 backdrop:transition-opacity backdrop:duration-300 backdrop:starting:opacity-0"
     >
       <div className="p-5">
         <div className="mb-3 flex items-center justify-between">
@@ -93,7 +93,7 @@ export const ImageDialog = () => {
             <Icon icon={Cancel01Icon} size={20} />
           </button>
         </div>
-        <div className="mx-auto aspect-4/5 max-h-[64dvh] overflow-hidden rounded-xl border bg-secondary">
+        <div className="mx-auto aspect-4/5 max-h-[64dvh] overflow-hidden rounded-2xl border bg-secondary">
           {data && (
             <Image
               src={data.url}

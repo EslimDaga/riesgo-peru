@@ -1,20 +1,15 @@
 import { useEffect, useState } from 'react'
 import { MIN_ADDRESS_LENGTH, type Address } from '@/lib/address-query'
+import { useMapStore } from '@/lib/map-store'
+import { requestAddresses } from '@/lib/request-addresses'
 
 type SearchState = { query: string; addresses: readonly Address[]; isError: boolean }
 
-const TYPING_PAUSE_MS = 350
+const TYPING_PAUSE_MS = 300
 const EMPTY: SearchState = { query: '', addresses: [], isError: false }
 
-const requestAddresses = async (query: string, signal: AbortSignal): Promise<Address[]> => {
-  const response = await fetch(`/api/addresses?${new URLSearchParams({ q: query })}`, { signal })
-  if (!response.ok) throw new Error(`Address search failed with ${response.status}`)
-  return response.json()
-}
-
-export const useAddressSearch = (text: string, enabled: boolean) => {
-  const query = text.trim()
-  const active = enabled && query.length >= MIN_ADDRESS_LENGTH
+export const useAddressSearch = (query: string) => {
+  const active = query.length >= MIN_ADDRESS_LENGTH
   const [state, setState] = useState<SearchState>(EMPTY)
 
   useEffect(() => {
@@ -22,7 +17,8 @@ export const useAddressSearch = (text: string, enabled: boolean) => {
     const controller = new AbortController()
     const search = async () => {
       try {
-        const addresses = await requestAddresses(query, controller.signal)
+        const { view } = useMapStore.getState()
+        const addresses = await requestAddresses(query, view, controller.signal)
         setState({ query, addresses, isError: false })
       } catch {
         if (!controller.signal.aborted) setState({ query, addresses: [], isError: true })

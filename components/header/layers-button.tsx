@@ -11,12 +11,12 @@ export const LayersButton = () => {
   return (
     <button
       type="button"
+      aria-label="Capas"
       aria-expanded={open}
       onClick={() => setPanel(open ? null : 'layers')}
-      className="flex h-11 shrink-0 items-center gap-2 rounded-lg bg-secondary px-3 text-sm font-semibold transition-[scale,background-color] duration-200 ease-spring hover:bg-border active:scale-95 md:h-12 md:border md:border-input md:bg-card md:px-4 md:hover:bg-secondary"
+      className="pointer-events-auto grid size-14 shrink-0 place-items-center rounded-full bg-card shadow-float transition-[scale] duration-200 ease-spring active:scale-92 md:hidden"
     >
-      <Icon icon={FilterHorizontalIcon} size={18} />
-      <span className="max-md:sr-only">Capas</span>
+      <Icon icon={FilterHorizontalIcon} size={20} />
     </button>
   )
 }

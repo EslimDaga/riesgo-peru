@@ -176,7 +176,10 @@ export const answerStatus = (hazard: HazardId, answer: HazardAnswer): HazardStat
   return { text: zone.kind === 'no-data' ? 'Sin datos' : SCALES[hazard].unmarked, level: null }
 }
 
-const UNITS: Partial<Record<HazardId, string>> = { cold: ' días al año', rain: ' mm al año' }
+const UNITS: Partial<Record<HazardId, string>> = {
+  cold: ' días de helada al año',
+  rain: ' mm al año',
+}
 
 const MARKER_NOUNS: Partial<Record<HazardId, readonly [one: string, many: string]>> = {
   flood: ['punto crítico de ríos', 'puntos críticos de ríos'],

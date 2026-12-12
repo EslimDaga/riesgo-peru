@@ -21,6 +21,7 @@ import type { HazardSource, Stage } from './build/hazards/source.ts'
 import { describeLayer, findLatestEarthquake, writeManifest } from './build/manifest.ts'
 import { overviewFiles } from './build/overview.ts'
 import { writePlaces, type HazardCounts } from './build/places.ts'
+import { readSuggestions } from './build/suggestions.ts'
 import { TILE_CACHE_DIR, TILES_DIR } from './lib/paths.ts'
 import { joinTiles } from './lib/tippecanoe.ts'
 
@@ -130,5 +131,6 @@ await writeManifest({
   overviews,
   layers,
   latestEarthquake: await findLatestEarthquake(),
+  suggestions: await readSuggestions(),
 })
 console.log('manifest ready')

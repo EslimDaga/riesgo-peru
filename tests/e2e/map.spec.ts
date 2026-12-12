@@ -11,7 +11,7 @@ const trackErrors = (page: Page) => {
   return errors
 }
 
-const search = (page: Page) => page.getByRole('combobox', { name: 'Distrito o dirección' })
+const search = (page: Page) => page.getByRole('combobox', { name: 'Dónde' })
 
 test('shows the level of a shared point and its other hazards', async ({ page }) => {
   const errors = trackErrors(page)
@@ -45,6 +45,7 @@ test('finds an address and flies to it', async ({ page }) => {
           detail: 'Miraflores, Lima',
           lng: -77.0288,
           lat: -12.1209,
+          precision: 'exact',
         },
       ],
     }),
@@ -54,6 +55,49 @@ test('finds an address and flies to it', async ({ page }) => {
   await page.getByRole('option', { name: /Larco 345/ }).click()
   await expect(page.getByText(/Avenida José Larco 345\. Distrito de Miraflores/)).toBeVisible()
   await expect(page).toHaveURL(/map=-12\.1\d+,-77\.0\d+,14\.5.*point=-12\.1209,-77\.0288/)
+})
+
+test('goes to an address with the keyboard and remembers it', async ({ page }) => {
+  await page.route('**/api/addresses?*', (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: 'sol',
+          name: 'Avenida El Sol 400',
+          detail: 'Cusco',
+          lng: -71.977,
+          lat: -13.52,
+          precision: 'approximate',
+        },
+      ],
+    }),
+  )
+  await page.goto('/')
+  await search(page).fill('av el sol 400 cusco')
+  await search(page).press('Enter')
+  await expect(page.getByText(/Avenida El Sol 400 \(aproximado\)\. Distrito de/)).toBeVisible()
+  await expect(search(page)).toHaveValue('Avenida El Sol 400 (aproximado)')
+  await search(page).click()
+  const recent = page.getByRole('group', { name: 'Búsquedas recientes' })
+  await expect(recent.getByRole('option', { name: /Avenida El Sol 400/ })).toBeVisible()
+  await search(page).press('Escape')
+  await expect(page.getByRole('listbox')).toBeHidden()
+})
+
+test('suggests places for the hazard on screen', async ({ page }) => {
+  await page.goto('/?hazard=landslide')
+  await search(page).click()
+  await page.getByRole('option', { name: /Lurigancho, Lima.*67 % de su área/ }).click()
+  await expect(page.getByRole('heading', { name: 'Lurigancho' })).toBeVisible()
+  await expect(page).toHaveURL(/hazard=landslide.*place=150118/)
+})
+
+test('explains why the location is missing', async ({ page, context }) => {
+  await context.clearPermissions()
+  await page.goto('/')
+  await search(page).click()
+  await page.getByRole('option', { name: /Cerca de ti/ }).click()
+  await expect(page.getByRole('search').getByText(/No pudimos leer tu ubicación/)).toBeVisible()
 })
 
 test('says when the address service is down', async ({ page }) => {
