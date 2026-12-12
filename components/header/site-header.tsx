@@ -14,14 +14,14 @@ export const SiteHeader = () => (
       aria-label="Riesgo Perú, inicio"
       className="self-center justify-self-start rounded-lg max-md:hidden"
     >
-      <Brand />
+      <Brand compact />
     </Link>
     <CategoryBar />
     <nav aria-label="Principal" className="flex items-center justify-end gap-1 max-md:hidden">
       <Link
         href="/sources"
         prefetch={false}
-        className="flex h-11 items-center rounded-full px-4 text-sm font-semibold transition-colors duration-200 hover:bg-secondary max-lg:hidden"
+        className="flex h-11 items-center rounded-full px-4 text-sm font-semibold transition-colors duration-200 hover:bg-secondary max-xl:hidden"
       >
         Fuentes
       </Link>

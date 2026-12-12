@@ -18,8 +18,8 @@ export const SUGGESTED_DISTRICTS: Record<HazardId, readonly string[]> = {
 const highShare = ({ levels }: PlaceHazard) => Math.round((levels?.[2] ?? 0) + (levels?.[3] ?? 0))
 
 const earthquakeReason = ({ levels, tsunami }: PlaceHazard) => {
-  const text = levels && mainLevel(levels) === 4 ? 'Muy propenso a sismos' : 'Propenso a sismos'
-  return tsunami ? `${text} y con peligro de tsunami` : text
+  const text = levels && mainLevel(levels) === 4 ? 'Muy propenso' : 'Propenso'
+  return tsunami ? `${text}, con peligro de tsunami` : `${text} a sismos`
 }
 
 export const suggestionReason = (hazard: HazardId, summary: PlaceHazard) => {

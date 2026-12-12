@@ -28,7 +28,7 @@ export const CategoryBar = () => {
       ref={barRef}
       role="group"
       aria-label="Peligros"
-      className="pointer-events-auto relative flex min-w-0 items-center gap-2 overflow-x-auto scrollbar-none px-4 pb-4 md:mx-auto md:w-fit md:max-w-full md:gap-6 md:px-0 md:pb-0"
+      className="pointer-events-auto relative flex min-w-0 items-center gap-2 overflow-x-auto scrollbar-none px-4 pb-4 md:mx-auto md:w-fit md:max-w-full md:gap-4 lg:gap-5 xl:gap-6 md:px-0 md:pb-0"
     >
       {HAZARD_IDS.map((id) => {
         const active = id === selected

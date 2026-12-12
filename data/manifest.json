@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-12T18:06:40.028Z",
+  "updatedAt": "2026-12-12T18:17:33.439Z",
   "files": {
     "basemap": "peru-basemap.pmtiles",
     "boundaries": "boundaries.pmtiles",
@@ -303,27 +303,27 @@
       {
         "code": "070101",
         "name": "Callao",
-        "reason": "Muy propenso a sismos y con peligro de tsunami"
+        "reason": "Muy propenso, con peligro de tsunami"
       },
       {
         "code": "150108",
         "name": "Chorrillos, Lima",
-        "reason": "Muy propenso a sismos y con peligro de tsunami"
+        "reason": "Muy propenso, con peligro de tsunami"
       },
       {
         "code": "110501",
         "name": "Pisco, Ica",
-        "reason": "Muy propenso a sismos y con peligro de tsunami"
+        "reason": "Muy propenso, con peligro de tsunami"
       },
       {
         "code": "150122",
         "name": "Miraflores, Lima",
-        "reason": "Muy propenso a sismos y con peligro de tsunami"
+        "reason": "Muy propenso, con peligro de tsunami"
       },
       {
         "code": "230101",
         "name": "Tacna",
-        "reason": "Muy propenso a sismos y con peligro de tsunami"
+        "reason": "Muy propenso, con peligro de tsunami"
       },
       {
         "code": "130101",
@@ -333,7 +333,7 @@
       {
         "code": "021801",
         "name": "Chimbote, Áncash",
-        "reason": "Muy propenso a sismos y con peligro de tsunami"
+        "reason": "Muy propenso, con peligro de tsunami"
       },
       {
         "code": "020101",

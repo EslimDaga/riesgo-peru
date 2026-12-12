@@ -1,3 +1,4 @@
+import { clsx } from 'cn/lite'
 import { useId } from 'react'
 
 const PIN =
@@ -35,9 +36,16 @@ const BrandMark = ({ className }: { className?: string }) => {
   )
 }
 
-export const Brand = () => (
+export const Brand = ({ compact = false }: { compact?: boolean }) => (
   <span className="flex items-center gap-2 text-primary">
     <BrandMark className="h-9 w-auto" />
-    <span className="text-[23px] leading-none font-extrabold tracking-[-0.045em]">riesgo perú</span>
+    <span
+      className={clsx(
+        'text-[23px] leading-none font-extrabold tracking-[-0.045em]',
+        compact && 'max-lg:hidden',
+      )}
+    >
+      riesgo perú
+    </span>
   </span>
 )

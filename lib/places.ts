@@ -1,5 +1,7 @@
+import { distanceInMeters } from './geometry.ts'
 import type { HazardId } from './hazards.ts'
 import type { LevelSummary } from './level-summary.ts'
+import type { LngLat } from './url-state.ts'
 
 export type PlaceBox = readonly [west: number, south: number, east: number, north: number]
 
@@ -12,7 +14,19 @@ export type PlaceProfile = Place & {
   outline: readonly (readonly (readonly [number, number])[])[]
 }
 
+export const LIMA: LngLat = { lng: -77.04, lat: -12.05 }
+
 const MAX_RESULTS = 5
+const COMMON_NAMES = new Map([
+  ['cercado', 'lima'],
+  ['chosica', 'lurigancho'],
+  ['sjl', 'san juan de lurigancho'],
+  ['sjm', 'san juan de miraflores'],
+  ['smp', 'san martin de porres'],
+  ['surco', 'santiago de surco'],
+  ['ves', 'villa el salvador'],
+  ['vmt', 'villa maria del triunfo'],
+])
 const DIACRITICS = /\p{Diacritic}/gu
 
 export const normalizeText = (text: string) =>
@@ -26,9 +40,12 @@ const rankName = (name: string, query: string) => {
   return name.includes(query) ? 3 : 4
 }
 
-export const searchPlaces = (places: readonly Place[], text: string): Place[] => {
-  const query = normalizeText(text)
-  if (!query) return []
+export const centerOf = ([west, south, east, north]: PlaceBox): LngLat => ({
+  lng: (west + east) / 2,
+  lat: (south + north) / 2,
+})
+
+const findByWords = (places: readonly Place[], query: string, near: LngLat) => {
   const words = query.split(/\s+/)
   return places
     .map((place) => ({
@@ -37,7 +54,26 @@ export const searchPlaces = (places: readonly Place[], text: string): Place[] =>
       detail: normalizeText(place.detail),
     }))
     .filter(({ name, detail }) => words.every((word) => `${name} ${detail}`.includes(word)))
-    .toSorted((a, b) => rankName(a.name, query) - rankName(b.name, query))
-    .slice(0, MAX_RESULTS)
+    .map(({ place, name }) => ({
+      place,
+      rank: rankName(name, query),
+      distance: distanceInMeters(centerOf(place.box), near),
+    }))
+    .toSorted(
+      (a, b) =>
+        a.rank - b.rank || b.place.code.length - a.place.code.length || a.distance - b.distance,
+    )
     .map(({ place }) => place)
+}
+
+export const searchPlaces = (
+  places: readonly Place[],
+  text: string,
+  near: LngLat = LIMA,
+): Place[] => {
+  const query = normalizeText(text)
+  if (!query) return []
+  const queries = [COMMON_NAMES.get(query), query].filter((name) => name !== undefined)
+  const found = new Set(queries.flatMap((name) => findByWords(places, name, near)))
+  return [...found].slice(0, MAX_RESULTS)
 }

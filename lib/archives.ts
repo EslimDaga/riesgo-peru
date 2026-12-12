@@ -1,4 +1,5 @@
 import { PMTiles, type RangeResponse } from 'pmtiles'
+import { tilesUrl } from './data-url'
 import { waitWhileFlying } from './flight'
 import type { HazardId } from './hazards'
 import type { Manifest } from './manifest'
@@ -7,7 +8,6 @@ import { createRecentCache } from './recent-cache'
 import { createTileReader } from './tile-reader'
 import type { LngLat } from './url-state'
 
-const TILES_URL = process.env.NEXT_PUBLIC_TILES_URL ?? '/tiles'
 const CACHED_TILES = 256
 
 const copyResponse = (response: RangeResponse | undefined) =>
@@ -39,7 +39,7 @@ class MapArchive extends PMTiles {
 const opened = new Map<string, PMTiles>()
 
 export const openArchive = (file: string): PMTiles => {
-  const url = new URL(`${TILES_URL}/${file}`, window.location.origin).href
+  const url = new URL(tilesUrl(file), window.location.origin).href
   const archive = opened.get(file) ?? new CachedArchive(url)
   opened.set(file, archive)
   return archive

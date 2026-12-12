@@ -45,11 +45,7 @@ describe('suggestionReason', () => {
       '35 % de su área en nivel alto o muy alto',
     ],
     ['flood', { levels: [27, 17, 0.9, 0], markers: 119 }, '119 puntos críticos de ríos'],
-    [
-      'earthquake',
-      { levels: [0, 0, 0, 100], tsunami: 4 },
-      'Muy propenso a sismos y con peligro de tsunami',
-    ],
+    ['earthquake', { levels: [0, 0, 0, 100], tsunami: 4 }, 'Muy propenso, con peligro de tsunami'],
     ['earthquake', { levels: [0, 0, 100, 0] }, 'Propenso a sismos'],
     ['fault', { markers: 270 }, '270 tramos de falla'],
   ] as const)('explains %s with real numbers', (hazard, summary, reason) => {

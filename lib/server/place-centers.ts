@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { z } from 'zod'
 import { distanceInMeters } from '../geometry.ts'
-import { normalizeText } from '../places.ts'
+import { centerOf, normalizeText } from '../places.ts'
 import type { LngLat } from '../url-state.ts'
 import { keyWords } from './address-text.ts'
 
@@ -23,8 +23,7 @@ const readCenters = async (): Promise<PlaceCenter[]> => {
   return placesSchema.parse(JSON.parse(content)).map(({ code, name, box }) => ({
     code,
     name: normalizeText(name),
-    lng: (box[0] + box[2]) / 2,
-    lat: (box[1] + box[3]) / 2,
+    ...centerOf(box),
   }))
 }
 

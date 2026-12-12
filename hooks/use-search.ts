@@ -10,6 +10,7 @@ import {
   toAddressOption,
   toPlaceOption,
   toSuggestedOption,
+  withoutRepeatedPlaces,
   type OptionGroup,
   type SavedOption,
   type SearchOption,
@@ -65,7 +66,11 @@ export const useSearch = () => {
   ]
   const resultGroups: OptionGroup[] = [
     { id: 'places', title: 'Distritos y provincias', options: places.results.map(toPlaceOption) },
-    { id: 'addresses', title: 'Direcciones', options: addresses.addresses.map(toAddressOption) },
+    {
+      id: 'addresses',
+      title: 'Direcciones',
+      options: withoutRepeatedPlaces(addresses.addresses, places.results).map(toAddressOption),
+    },
   ]
   const groups = (query ? resultGroups : defaultGroups).filter(withOptions)
   const options = groups.flatMap((group) => group.options)

@@ -23,6 +23,43 @@ const places = [
 const names = (query: string) =>
   searchPlaces(places, query).map(({ name, detail }) => `${name}/${detail}`)
 
+describe('searchPlaces with repeated names', () => {
+  const twins: Place[] = [
+    {
+      code: '040110',
+      name: 'Miraflores',
+      detail: 'Distrito en Arequipa',
+      box: [-71.6, -16.5, -71.5, -16.3],
+    },
+    {
+      code: '150122',
+      name: 'Miraflores',
+      detail: 'Distrito en Lima',
+      box: [-77.05, -12.14, -77, -12.1],
+    },
+  ]
+
+  it('puts the closest one first', () => {
+    const codes = (near?: { lng: number; lat: number }) =>
+      searchPlaces(twins, 'miraflores', near).map(({ code }) => code)
+    expect(codes()).toEqual(['150122', '040110'])
+    expect(codes({ lng: -71.5, lat: -16.4 })).toEqual(['040110', '150122'])
+  })
+
+  it('puts the city before its province and department', () => {
+    const nested = ['08', '0801', '080101'].map((code) => ({ ...place('Cusco', ''), code }))
+    expect(searchPlaces(nested, 'cusco').map(({ code }) => code)).toEqual(['080101', '0801', '08'])
+  })
+
+  it('understands the names people use', () => {
+    const districts = ['Surco', 'Santiago de Surco'].map((name) => place(name, 'Distrito en Lima'))
+    expect(searchPlaces(districts, 'surco').map(({ name }) => name)).toEqual([
+      'Santiago de Surco',
+      'Surco',
+    ])
+  })
+})
+
 describe('searchPlaces', () => {
   it('ignores accents and case', () => {
     expect(names('TINGUINA')).toEqual(['La Tinguiña/Distrito de Ica, Ica'])

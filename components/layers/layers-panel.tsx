@@ -107,7 +107,7 @@ export const LayersPanel = ({ open }: { open: boolean }) => {
         ))}
         {hasZones(hazard) && <OpacitySlider />}
       </div>
-      <div className="mt-2 flex items-center justify-between md:hidden">
+      <div className="mt-2 flex items-center justify-between xl:hidden">
         <Link
           href="/sources"
           prefetch={false}
@@ -115,7 +115,9 @@ export const LayersPanel = ({ open }: { open: boolean }) => {
         >
           De dónde salen los datos
         </Link>
-        <ThemeToggle />
+        <div className="md:hidden">
+          <ThemeToggle />
+        </div>
       </div>
     </aside>
   )

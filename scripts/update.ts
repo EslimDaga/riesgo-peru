@@ -4,14 +4,17 @@ import { resolve } from 'node:path'
 import { withLock } from './lib/lock.ts'
 import { CERTIFICATES_PATH, UPDATE_LOCK_PATH } from './lib/paths.ts'
 
-const STEPS = [
-  { name: 'download', args: ['extract.ts', '--all'], options: [] },
+type Step = { name: string; args: readonly string[]; options?: readonly string[]; needs?: string }
+
+const STEPS: readonly Step[] = [
+  { name: 'download', args: ['extract.ts', '--all'] },
   { name: 'build', args: ['build.ts'], options: ['--max-old-space-size=8000'] },
+  { name: 'publish', args: ['publish.ts'], needs: 'build' },
 ]
 
 const log = (message: string) => console.log(`${new Date().toISOString()} ${message}`)
 
-const runStep = async ({ name, args: [script = '', ...args], options }: (typeof STEPS)[number]) => {
+const runStep = async ({ name, args: [script = '', ...args], options = [] }: Step) => {
   log(`${name} started`)
   const child = spawn(
     process.execPath,
@@ -24,7 +27,12 @@ const runStep = async ({ name, args: [script = '', ...args], options }: (typeof 
 }
 
 const started = await withLock(UPDATE_LOCK_PATH, async () => {
-  for (const step of STEPS) if (!(await runStep(step))) process.exitCode = 1
+  const finished = new Set<string>()
+  for (const step of STEPS) {
+    if (step.needs && !finished.has(step.needs)) log(`${step.name} skipped`)
+    else if (await runStep(step)) finished.add(step.name)
+    else process.exitCode = 1
+  }
 })
 
 if (!started) log('another update is still running')

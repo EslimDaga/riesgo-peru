@@ -1,6 +1,6 @@
 import type { Address, AddressPrecision } from '../address-query.ts'
 import { distanceInMeters } from '../geometry.ts'
-import { normalizeText } from '../places.ts'
+import { LIMA, normalizeText } from '../places.ts'
 import type { LngLat } from '../url-state.ts'
 import {
   keyWords,
@@ -14,7 +14,6 @@ import { findMentionedPlace } from './place-centers.ts'
 
 type NumberedHouse = LngLat & { number: number }
 
-const LIMA: LngLat = { lng: -77.04, lat: -12.05 }
 const MAX_RESULTS = 5
 const REQUESTED_RESULTS = 15
 const REQUESTED_HOUSES = 50

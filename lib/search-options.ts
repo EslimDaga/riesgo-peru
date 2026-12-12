@@ -1,6 +1,6 @@
 import type { Address } from './address-query.ts'
 import type { Suggestion } from './manifest.ts'
-import type { Place } from './places.ts'
+import { normalizeText, type Place } from './places.ts'
 import type { LngLat } from './url-state.ts'
 
 type OptionText = { id: string; name: string; detail: string }
@@ -61,3 +61,8 @@ export const toAddressOption = ({
   label: precision === 'approximate' ? `${name} (aproximado)` : name,
   point: { lng, lat },
 })
+
+export const withoutRepeatedPlaces = (addresses: readonly Address[], places: readonly Place[]) => {
+  const names = new Set(places.map(({ name }) => normalizeText(name)))
+  return addresses.filter(({ name }) => !names.has(normalizeText(name)))
+}
