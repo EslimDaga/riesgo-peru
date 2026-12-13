@@ -17,4 +17,12 @@ describe('isCodeReleased', () => {
     expect(await isCodeReleased(repository({ changes: ' M lib/layers.ts' }))).toBe(false)
     expect(await isCodeReleased(repository({ head: 'b2' }))).toBe(false)
   })
+
+  it('rejects a copy that does not know the published branch', async () => {
+    const git = async (command = '', revision = '') => {
+      if (revision === 'origin/main') throw new Error('unknown revision')
+      return command === 'status' ? '' : 'a1'
+    }
+    expect(await isCodeReleased(git)).toBe(false)
+  })
 })

@@ -15,5 +15,6 @@ export const isCodeReleased = async (git: Git = projectGit) => {
   const ignored = GENERATED.map((folder) => `:(exclude)${folder}`)
   const changes = await git('status', '--porcelain', '--', '.', ...ignored)
   if (changes) return false
-  return (await git('rev-parse', 'HEAD')) === (await git('rev-parse', BRANCH))
+  const published = await git('rev-parse', BRANCH).catch(() => null)
+  return (await git('rev-parse', 'HEAD')) === published
 }

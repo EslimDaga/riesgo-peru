@@ -1,0 +1,85 @@
+name: Daily update
+
+on:
+  schedule:
+    - cron: '17 11 * * *'
+  workflow_dispatch:
+  push:
+    branches: [server-update]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-update
+  cancel-in-progress: false
+
+env:
+  TIPPECANOE_COMMIT: 68ab8dcc229f95b8b25877697d5e8d66783af503
+  PMTILES_VERSION: 1.31.2
+  PMTILES_SHA256: 3ed7dbf4ec2e6dfe5e25b6f70d1ffc932729f93c86db353bf514dd71010a312f
+  PNPM_VERSION: 12.14.0
+  WRANGLER_SEND_METRICS: 'false'
+
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 26
+          package-manager-cache: false
+
+      - name: Install packages
+        run: |
+          npm install --global "pnpm@$PNPM_VERSION"
+          pnpm install --frozen-lockfile
+
+      - name: Find saved map tools
+        id: tools
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/map-tools
+          key: map-tools-${{ runner.os }}-${{ env.TIPPECANOE_COMMIT }}-${{ env.PMTILES_VERSION }}
+
+      - name: Build map tools
+        if: steps.tools.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/map-tools
+          curl -fsSL -o "$RUNNER_TEMP/pmtiles.tar.gz" "https://github.com/protomaps/go-pmtiles/releases/download/v$PMTILES_VERSION/go-pmtiles_${PMTILES_VERSION}_Linux_x86_64.tar.gz"
+          echo "$PMTILES_SHA256  $RUNNER_TEMP/pmtiles.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/pmtiles.tar.gz" -C ~/map-tools pmtiles
+          git init -q "$RUNNER_TEMP/tippecanoe"
+          cd "$RUNNER_TEMP/tippecanoe"
+          git fetch -q --depth 1 https://github.com/felt/tippecanoe "$TIPPECANOE_COMMIT"
+          git checkout -q FETCH_HEAD
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libsqlite3-dev zlib1g-dev
+          make -j"$(nproc)" tippecanoe tile-join
+          cp tippecanoe tile-join ~/map-tools
+
+      - name: Use map tools
+        run: echo "$HOME/map-tools" >> "$GITHUB_PATH"
+
+      - name: Restore saved data
+        id: restore
+        run: pnpm state restore
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Update
+        run: pnpm run update
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+      - name: Save data
+        if: ${{ !cancelled() && steps.restore.outcome == 'success' && github.ref == 'refs/heads/main' }}
+        run: pnpm state save
+        env:
+          GH_TOKEN: ${{ github.token }}

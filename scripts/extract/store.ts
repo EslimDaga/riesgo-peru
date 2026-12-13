@@ -6,6 +6,7 @@ import { promisify } from 'node:util'
 import { gzip } from 'node:zlib'
 import { z } from 'zod'
 import type { Feature } from '../lib/arcgis.ts'
+import { withoutPrivateFields } from './private-fields.ts'
 import type { IdWindow } from './windows.ts'
 
 const compress = promisify(gzip)
@@ -38,7 +39,9 @@ export const writePart = async (
   features: readonly Feature[],
 ): Promise<Part> => {
   const file = `${start}-${end}.${features.length}.ndjson.gz`
-  const lines = features.map((feature) => `${JSON.stringify(feature)}\n`).join('')
+  const lines = features
+    .map((feature) => `${JSON.stringify(withoutPrivateFields(feature))}\n`)
+    .join('')
   await writeAtomically(join(dir, file), await compress(lines))
   return { file, start, end, count: features.length }
 }
