@@ -26,8 +26,10 @@ const describeDistrict = async (layer: LayerId, code: string) => {
 
 const districtsFor = (layer: LayerId, markers: AllCounts['markers']) => {
   const [marked] = markersOf(layer)
-  const counts = marked && markers.get(marked)
-  return SUGGESTED_DISTRICTS[layer] ?? mostMarked(counts ?? new Map<string, number>())
+  const found = marked && markers.get(marked)
+  return (
+    SUGGESTED_DISTRICTS[layer] ?? mostMarked(found?.latest?.counts ?? found?.counts ?? new Map())
+  )
 }
 
 export const readSuggestions = async ({ markers }: AllCounts) => {

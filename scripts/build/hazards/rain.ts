@@ -1,6 +1,6 @@
 import { rainLevel } from '../../normalize/levels.ts'
 import { formatPlaceName } from '../../normalize/places.ts'
-import { isAboveLimit, toIsoDate } from '../../normalize/rain.ts'
+import { isOnAlert, isTooLate, toIsoDate } from '../../normalize/rain.ts'
 import { rainStationSchema, rangeSchema } from '../../normalize/schemas.ts'
 import { readLayer, type HazardSource, type Marker, type Zone } from './source.ts'
 
@@ -16,18 +16,15 @@ const readZones = async function* (): AsyncGenerator<Zone> {
 
 const readMarkers = async function* (): AsyncGenerator<Marker> {
   for await (const { geometry, properties } of readLayer(STATIONS, rainStationSchema)) {
-    const reading = {
-      today: properties.pp ?? 0,
-      todayLimit: properties.umbral ?? 0,
-      recent: properties.pp_acum ?? 0,
-      recentLimit: properties.umb_acum ?? 0,
-    }
+    if (isTooLate(properties.control)) continue
     yield {
       geometry,
       properties: {
-        ...reading,
+        lastHour: properties.pp ?? 0,
+        accumulated: properties.pp_acum ?? 0,
+        threshold: properties.umb_acum ?? 0,
         name: formatPlaceName(properties.nombre),
-        alert: isAboveLimit(reading),
+        alert: isOnAlert(properties.control),
         measuredAt: `${toIsoDate(properties.fecha)} ${properties.hora.slice(0, 5)}`,
       },
     }

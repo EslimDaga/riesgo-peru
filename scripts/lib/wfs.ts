@@ -26,16 +26,15 @@ export type WfsPage = { start: number; size: number }
 
 export const fetchWfsFeatures = (
   http: Http,
-  { url, typeName, filter }: Pick<WfsLayer, 'url' | 'typeName' | 'filter'>,
+  { url, typeName, pageSize }: Pick<WfsLayer, 'url' | 'typeName' | 'pageSize'>,
   { start, size }: WfsPage,
 ) =>
   http.json(
     wfsUrl(url, 'GetFeature', {
       typeNames: typeName,
       srsName: 'EPSG:4326',
-      ...(filter ? { cql_filter: filter } : {}),
       count: String(size),
-      ...(start > 0 ? { startIndex: String(start) } : {}),
+      ...(start > 0 || pageSize ? { startIndex: String(start) } : {}),
     }),
     collectionSchema,
   )

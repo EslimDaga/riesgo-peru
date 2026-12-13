@@ -1,6 +1,7 @@
 import type { Map as MapboxMap } from 'mapbox-gl'
 import { tilesUrl } from './data-url'
 import { archiveOf, hasOverview, type LayerId } from './layers'
+import { SOIL_LAYER } from './layer-styles'
 import type { Manifest } from './manifest'
 import { createMapImage } from './map-images'
 import { buildMapStyle, type StyleOptions } from './map-style'
@@ -29,6 +30,10 @@ export const createStyle = (manifest: Manifest, options: Omit<StyleOptions, 'url
     },
   })
 }
+
+export const showsSoils = (map: MapboxMap) =>
+  Boolean(map.getLayer(SOIL_LAYER)) &&
+  map.queryRenderedFeatures({ layers: [SOIL_LAYER] }).length > 0
 
 const ignoreAbortedRequests = () => undefined
 

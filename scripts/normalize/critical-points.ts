@@ -1,5 +1,6 @@
 export type CriticalDetails = {
   measures: string | null
+  hazards: string | null
   homes: number
   families: number
   danger: string | null
@@ -14,20 +15,15 @@ export type CriticalRecord = {
   details: CriticalDetails
 }
 
-export type CriticalPoint = Omit<CriticalRecord, 'year'> & { years: string | null }
+export type CriticalPoint = Omit<CriticalRecord, 'year'> & { years: readonly number[] }
 
 const PRECISION = 5
 
 const locationKey = ({ position }: CriticalRecord) =>
   position.map((value) => value.toFixed(PRECISION)).join()
 
-const formatYears = (records: readonly CriticalRecord[]) => {
-  const years = records.flatMap(({ year }) => year ?? []).toSorted((a, b) => a - b)
-  const first = years.at(0)
-  const last = years.at(-1)
-  if (first === undefined || last === undefined) return null
-  return first === last ? String(first) : `${first}-${last}`
-}
+const uniqueYears = (records: readonly CriticalRecord[]) =>
+  [...new Set(records.flatMap(({ year }) => year ?? []))].toSorted((a, b) => a - b)
 
 const latestValue = (records: readonly CriticalRecord[], field: 'sector' | 'river') =>
   records.find((record) => record[field])?.[field] ?? null
@@ -41,7 +37,7 @@ const mergeRecords = (records: readonly CriticalRecord[]): CriticalPoint[] => {
       position: newest.position,
       sector: latestValue(newestFirst, 'sector'),
       river: latestValue(newestFirst, 'river'),
-      years: formatYears(records),
+      years: uniqueYears(records),
       details: newest.details,
     },
   ]

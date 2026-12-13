@@ -19,7 +19,16 @@ export const unmarkedShare = (summary: LevelSummary) => {
   return share > ROUNDING_NOISE ? share : 0
 }
 
-export const mainLevel = (summary: LevelSummary): HazardLevel | null => {
-  const [largest] = levelShares(summary).toSorted((a, b) => b.share - a.share)
-  return largest && largest.share > unmarkedShare(summary) ? largest.level : null
+export const unmarkedWithData = (summary: LevelSummary, missing: number) => {
+  const share = unmarkedShare(summary) - missing
+  return share > ROUNDING_NOISE ? share : 0
 }
+
+export const mainLevel = (summary: LevelSummary, missing = 0): HazardLevel | null => {
+  const [largest] = levelShares(summary).toSorted((a, b) => b.share - a.share)
+  const empty = Math.max(unmarkedWithData(summary, missing), missing)
+  return largest && largest.share > empty ? largest.level : null
+}
+
+export const isMostlyMissing = (summary: LevelSummary, missing: number) =>
+  mainLevel(summary, missing) === null && missing > unmarkedWithData(summary, missing)

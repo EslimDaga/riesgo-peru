@@ -2,6 +2,7 @@ import { ArrowDown01Icon, ArrowLeft02Icon, LinkSquare01Icon } from '@hugeicons/c
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { AUTHOR } from '@/components/author-credit'
 import { BrandMark } from '@/components/brand-mark'
 import { LayerIcon } from '@/components/layer-icon'
 import { LayerTile } from '@/components/layer-tile'
@@ -9,10 +10,11 @@ import { NAV_BACK, PageTransition, SharedBrand } from '@/components/page-transit
 import { Icon } from '@/components/ui/icon'
 import { formatCount, formatDate, formatLimaTime } from '@/lib/format'
 import { HAZARD_IDS, HAZARD_LABELS, type HazardId } from '@/lib/hazards'
-import type { LayerId } from '@/lib/layers'
+import { isVisibleLayerId, type LayerId } from '@/lib/layers'
 import type { DataSource } from '@/lib/manifest'
 import {
   CITY_DAMAGE_REPORT,
+  COUPLING_REPORT,
   DAMAGE_REPORTS,
   DISTRICT_LEVELS_REPORT,
   LIMA_SOIL_REPORT,
@@ -39,6 +41,8 @@ const TOPICS: readonly Topic[] = [
     notes: [
       'El nivel dice qué tan propenso es el terreno. No dice cuándo va a pasar.',
       'Un lugar sin color no está libre de peligro: solo no fue marcado.',
+      'Son mapas regionales. Sirven para orientarte, no para decidir sobre una casa o un terreno: para eso hace falta un estudio del lugar.',
+      'Los límites entre distritos son referenciales. Si estás cerca de un borde, revisa también el distrito vecino.',
       'De lejos mostramos solo una parte de los puntos críticos, los huaicos y los sismos históricos. Acércate para verlos todos.',
     ],
   },
@@ -47,10 +51,13 @@ const TOPICS: readonly Topic[] = [
     title: 'Inundación y deslizamientos',
     icon: 'flood',
     notes: [
-      'En inundación y deslizamientos, los distritos rayados casi no tienen zonas marcadas en la fuente.',
+      'Los distritos rayados casi no tienen zonas marcadas en la fuente. Su área cuenta como «Sin datos» en los porcentajes.',
+      'El mapa de deslizamientos llega con huecos rectangulares desde la fuente, como en el norte de Amazonas. Ahí no hay datos.',
       'Los porcentajes por distrito son aproximados: los calculamos con celdas de 37 metros.',
-      'Los casos registrados son los que INGEMMET inspeccionó. Mostramos su texto, recortado si es muy largo. Nueve zonas críticas no tienen ubicación en la fuente, así que no salen en el mapa.',
-      'ANA repite cada punto crítico por año. Aquí sale una sola vez, con todos sus años.',
+      'Los casos registrados vienen del inventario de INGEMMET. Unos se vieron en el campo y otros en fotos aéreas o en reportes de otras entidades. Muchos no dicen cómo se registraron. Si el texto es muy largo, lo recortamos.',
+      'Nueve zonas críticas no tienen ubicación en la fuente, así que no salen en el mapa. Tampoco salen unas 50 que son por otros peligros, como arena, hundimientos o erosión.',
+      'ANA repite los puntos críticos cada año. Juntamos los que tienen la misma ubicación, con todos sus años. Si ANA movió un poco el punto de un año a otro, puede salir dos veces. El total suma los puntos de todos los años, de 2016 a 2026. Que un punto no salga en la última lista no significa que ya esté resuelto.',
+      'Solo enlazamos las fichas de ANA de 2025 en adelante, porque los enlaces de los años anteriores ya no abren.',
     ],
   },
   {
@@ -59,10 +66,11 @@ const TOPICS: readonly Topic[] = [
     icon: 'earthquake',
     notes: [
       'El mapa de sismos muestra la sacudida esperada en tierra y, de cerca, el tipo de suelo de las ciudades.',
-      'La sacudida sale de la aceleración del suelo que IGP calcula para 500 años. La agrupamos en cuatro niveles con los límites de la escala de Mercalli. El mapa de intensidades de SIGRID no es público.',
+      'IGP publica la aceleración del suelo que se espera en promedio una vez cada 500 años. Los cuatro niveles y los daños los pusimos nosotros, con una tabla que relaciona aceleración e intensidad. No son de IGP.',
+      'IGP calcula la sacudida para suelo firme. En suelo blando puede ser más fuerte que el nivel que ves.',
       'Sismos dice qué tan fuerte se movería el suelo. Riesgo sísmico dice cuánto daño tendrían las casas.',
-      'Al sismo de 1604 le ponemos magnitud 8.4, la del informe de IGP, porque su catálogo dice 9.4.',
-      'Los sismos llegan hasta 2023 y desde enero de 2026. De 2024 y 2025 no tenemos datos.',
+      'Los sismos históricos vienen de los catálogos de IGP. Los de este año están en su propio mapa, y pasan a los históricos cuando termina el año. La fecha es la del Perú, aunque el catálogo usa la hora universal.',
+      'Las magnitudes de los sismos antiguos son estimadas y cambian un poco según el estudio. Al de 1604 le ponemos 8.4, la del informe de IGP, porque su catálogo dice 9.4.',
     ],
   },
   {
@@ -70,8 +78,10 @@ const TOPICS: readonly Topic[] = [
     title: 'Energía en el mar',
     icon: 'plate-coupling',
     notes: [
-      'El mapa de energía en el mar muestra qué tan trabadas están las placas frente a la costa y los sismos de magnitud 7 o más. Solo pintamos el mar del Perú, y frente a Piura y Tumbes no pintamos nada porque la fuente llega cortada.',
-      'Las zonas A1 a A5 son las asperezas que IGP identificó frente a la costa. Su ubicación en el mapa es aproximada.',
+      'Este mapa muestra qué tan trabadas están las placas frente a la costa. Solo pintamos el mar del Perú, y frente a Piura y Tumbes no pintamos nada porque la fuente llega cortada.',
+      'IGP publica este mapa como una imagen de colores, sin números. Nosotros agrupamos esos colores en cuatro niveles.',
+      'Las zonas A1 a A5 vienen de otro estudio de IGP, de 2014. Su ubicación en el mapa es aproximada.',
+      'Aquí solo salen los sismos de magnitud 7 o más y de hasta 150 km de profundidad, en el Perú y frente a su costa. Los más profundos, y los que no tienen profundidad en el catálogo, están en Sismos históricos.',
     ],
   },
   {
@@ -89,7 +99,7 @@ const TOPICS: readonly Topic[] = [
     icon: 'building-damage',
     notes: [
       'Riesgo sísmico muestra el daño que tendría la casa típica de cada manzana en un sismo severo, según CISMID-UNI. Es el mismo estudio que usa SIGRID. Solo cubre Lima y Callao, y no dice cómo está tu casa.',
-      'Cada distrito se estudió en un año distinto, de 2010 a 2021, así que una manzana puede haber cambiado. Al tocarla te decimos el año.',
+      'Los distritos se estudiaron en años distintos, de 2010 a 2021, así que una manzana puede haber cambiado. Al tocarla te decimos el año.',
       'Donde dos estudios de riesgo sísmico se cruzan, mostramos el que se ve encima en el mapa de CISMID-UNI.',
     ],
   },
@@ -99,15 +109,26 @@ const TOPICS: readonly Topic[] = [
     icon: 'tsunami',
     notes: [
       'Tsunami y Sismos por distrito tienen un solo nivel por distrito. No mostramos hasta dónde llegaría el agua.',
+      'Tsunami muy alto: la Marina tiene un mapa de inundación del distrito, o hay registros de tsunamis. Alto: está junto a esos distritos, pero no tiene ese mapa ni registros.',
     ],
   },
   {
     id: 'volcano',
-    title: 'Volcanes, frío y lluvias',
+    title: 'Volcanes',
     icon: 'volcano',
     notes: [
-      'Solo hay mapas de peligro de cuatro volcanes: Ubinas, Sabancaya, Misti y Ticsani.',
-      'En frío y lluvias agrupamos los rangos de SENAMHI en cuatro niveles. Son promedios, no pronósticos.',
+      'Mostramos los mapas de cuatro volcanes: Ubinas, Sabancaya, Misti y Ticsani. INGEMMET tiene mapas de otros, como Yucamane y Tutupaca, que aquí no están.',
+      'Las zonas del Misti ya cuentan la ceniza y los flujos de lodo. Solo en el Ticsani mostramos aparte los mapas de flujos de lodo. No mostramos los mapas de caída de ceniza, que puede llegar mucho más lejos.',
+      'Un volcán activo es uno que hizo erupción en los últimos 11,700 años. Algunos pueden estar en erupción ahora: el Sabancaya lo está desde 2016, según INGEMMET.',
+    ],
+  },
+  {
+    id: 'climate',
+    title: 'Frío y lluvias',
+    icon: 'cold',
+    notes: [
+      'Los cuatro grupos de frío y lluvias los hicimos nosotros con los rangos de SENAMHI. Son promedios, no pronósticos.',
+      'El promedio de heladas es de 1970 a 2010. El servicio de SENAMHI no dice de qué años es el promedio de lluvia.',
     ],
   },
 ]
@@ -117,10 +138,12 @@ const SECTIONS = [
   { id: 'reports', label: 'Informes' },
   { id: 'notes', label: 'Cómo leer el mapa' },
   { id: 'credits', label: 'Mapa y búsqueda' },
+  { id: 'permissions', label: 'Permisos' },
 ]
 
 const MAIN_REPORTS: readonly Report[] = [
   SHAKING_REPORT,
+  COUPLING_REPORT,
   LIMA_SOIL_REPORT,
   DISTRICT_LEVELS_REPORT,
   CITY_DAMAGE_REPORT,
@@ -131,20 +154,36 @@ const DISTRICT_REPORTS = Object.values(DAMAGE_REPORTS).toSorted((a, b) => b.year
 const CARD = 'rounded-3xl bg-card shadow-float'
 const EXTERNAL = { target: '_blank', rel: 'noreferrer' }
 
+const BOUNDARIES_URL =
+  'https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_CARTOGRAFIA_DEMARCACION_WGS84/MapServer'
+const SENAMHI_LEGEND =
+  'Información recopilada y trabajada por el Servicio Nacional de Meteorología e Hidrología del Perú. El uso que se le da a esta información es de mi (nuestra) entera responsabilidad.'
+
+const TextLink = ({ href, children }: { href: string; children: ReactNode }) => (
+  <a href={href} {...EXTERNAL} className="font-medium text-brand-ink underline underline-offset-4">
+    {children}
+  </a>
+)
+
 const countUnique = (values: readonly string[]) => new Set(values).size
 
-const SourceItem = ({ title, producer, count, retrievedAt, sourceUrl }: DataSource) => (
+const describeCount = ({ count, shown }: DataSource) =>
+  shown === undefined
+    ? `${formatCount(count)} ${count === 1 ? 'registro' : 'registros'}`
+    : `${formatCount(shown)} de ${formatCount(count)} registros`
+
+const SourceItem = (source: DataSource) => (
   <li className="border-t">
     <a
-      href={sourceUrl}
+      href={source.sourceUrl}
       {...EXTERNAL}
       className="group flex min-h-15 items-center gap-3 px-5 py-2.5 transition-colors duration-150 hover:bg-secondary"
     >
       <span className="min-w-0 flex-1">
-        <span className="block text-[15px] leading-5 font-medium text-pretty">{title}</span>
+        <span className="block text-[15px] leading-5 font-medium text-pretty">{source.title}</span>
         <span className="mt-0.5 block text-[13px] leading-4.5 text-muted-foreground">
-          {producer} · <span className="whitespace-nowrap">{formatCount(count)} registros</span> ·{' '}
-          <span className="whitespace-nowrap">{formatDate(retrievedAt)}</span>
+          {source.producer} · <span className="whitespace-nowrap">{describeCount(source)}</span> ·{' '}
+          <span className="whitespace-nowrap">{formatDate(source.retrievedAt)}</span>
         </span>
       </span>
       <Icon
@@ -246,7 +285,9 @@ const Stat = ({ value, label }: { value: string; label: string }) => (
 )
 
 const SourcesPage = async () => {
-  const { sources, updatedAt } = await readManifest()
+  const manifest = await readManifest()
+  const { updatedAt } = manifest
+  const sources = manifest.sources.filter(({ layers }) => layers.some(isVisibleLayerId))
   return (
     <PageTransition>
       <div className="min-h-dvh">
@@ -323,7 +364,7 @@ const SourcesPage = async () => {
           <Block
             id="data"
             title="Datos por peligro"
-            intro="Cada fila abre el servicio original. La fecha es el día en que descargamos los datos."
+            intro="Cada fila abre el servicio original. La fecha es el día en que descargamos los datos. Si dice «6 de 391», mostramos 6 de los 391 registros que tiene la fuente."
           >
             <div className="gap-4 md:columns-2">
               {HAZARD_IDS.map((hazard) => (
@@ -380,25 +421,37 @@ const SourcesPage = async () => {
                 <h3 className="text-[17px] leading-6 font-semibold">Mapa base</h3>
                 <p className="mt-2 text-[15px] leading-5.5 text-pretty">
                   Las calles y los nombres de lugares vienen de{' '}
-                  <a
-                    href="https://www.mapbox.com/about/maps/"
-                    {...EXTERNAL}
-                    className="font-medium text-brand-ink underline underline-offset-4"
-                  >
-                    © Mapbox
-                  </a>{' '}
-                  y{' '}
-                  <a
-                    href="https://www.openstreetmap.org/copyright"
-                    {...EXTERNAL}
-                    className="font-medium text-brand-ink underline underline-offset-4"
-                  >
+                  <TextLink href="https://www.mapbox.com/about/maps/">© Mapbox</TextLink> y{' '}
+                  <TextLink href="https://www.openstreetmap.org/copyright">
                     © OpenStreetMap
-                  </a>
+                  </TextLink>
                   .
                 </p>
               </section>
+              <section className={`${CARD} p-5`}>
+                <h3 className="text-[17px] leading-6 font-semibold">Límites</h3>
+                <p className="mt-2 text-[15px] leading-5.5 text-pretty">
+                  Los límites de departamentos, provincias y distritos son de INEI, de 2024, y los{' '}
+                  <TextLink href={BOUNDARIES_URL}>publica INGEMMET</TextLink>.
+                </p>
+              </section>
             </div>
+          </Block>
+          <Block id="permissions" title="Permisos y créditos">
+            <section
+              className={`${CARD} max-w-3xl space-y-3 p-5 text-[15px] leading-5.5 text-pretty`}
+            >
+              <p>
+                Los datos son de las instituciones que los publican. Riesgo Perú no tiene relación
+                con ninguna de ellas.
+              </p>
+              <p>Sobre los datos de SENAMHI: «{SENAMHI_LEGEND}»</p>
+              <p>
+                No encontramos una licencia publicada para todas las fuentes. Si eres autor de un
+                dato o ves un error,{' '}
+                <TextLink href={AUTHOR.url}>escríbele a {AUTHOR.name} en X</TextLink>.
+              </p>
+            </section>
           </Block>
         </main>
       </div>

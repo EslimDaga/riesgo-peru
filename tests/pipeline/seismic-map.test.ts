@@ -18,9 +18,8 @@ import {
   type BoundingBox,
 } from '../../scripts/normalize/geometry.ts'
 import {
-  parseCatalogDate,
   selectGreatEarthquakes,
-  type GreatEarthquake,
+  type CatalogEarthquake,
 } from '../../scripts/normalize/great-earthquakes.ts'
 import { cellIndex, interpolateContours, type Surface } from '../../scripts/normalize/surface.ts'
 import { createTerritory, keepAtSea } from '../../scripts/normalize/territory.ts'
@@ -181,19 +180,8 @@ describe('couplingStep', () => {
   })
 })
 
-describe('parseCatalogDate', () => {
-  it.each([
-    ['29/10/1746', { year: 1746, date: '1746-10-29' }],
-    ['15/8/2007', { year: 2007, date: '2007-08-15' }],
-    ['2024-06-28', { year: 2024, date: '2024-06-28' }],
-    ['-/-/1471', { year: 1471, date: null }],
-  ])('reads %s', (text, expected) => {
-    expect(parseCatalogDate(text)).toEqual(expected)
-  })
-})
-
 describe('selectGreatEarthquakes', () => {
-  const record = (change: Partial<GreatEarthquake>): GreatEarthquake => ({
+  const record = (change: Partial<CatalogEarthquake>): CatalogEarthquake => ({
     position: [-77, -12],
     magnitude: 8,
     depth: 30,
@@ -214,9 +202,12 @@ describe('selectGreatEarthquakes', () => {
     ])
   })
 
-  it('uses the magnitude of the report for 1604', () => {
-    const typo = record({ magnitude: 9.4, year: 1604, date: '1604-11-24' })
-    expect(selectGreatEarthquakes([typo])[0]?.magnitude).toBe(8.4)
+  it('keeps apart the earthquakes of one year without a known day', () => {
+    const found = selectGreatEarthquakes([
+      record({ date: null, year: 1581, position: [-71, -16] }),
+      record({ date: null, year: 1581, position: [-72, -13] }),
+    ])
+    expect(found).toHaveLength(2)
   })
 
   it('skips small and deep earthquakes and those without depth', () => {

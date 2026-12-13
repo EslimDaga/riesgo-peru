@@ -26,7 +26,7 @@ const NO_DATA_NOTE =
 const placeNote = (layer: LayerId, summary: PlaceLayer) => {
   if (summary.levels === null) return NO_DATA_NOTE
   const description = describePlace(layer, summary)
-  return description && `${description.title}.`
+  return description && [`${description.title}.`, description.body].filter(Boolean).join(' ')
 }
 
 export const placeSubject = (layer: LayerId, place: PlaceProfile): ShareSubject => {
@@ -39,7 +39,10 @@ export const placeSubject = (layer: LayerId, place: PlaceProfile): ShareSubject 
       title: `${label}: ${place.name}`,
       detail: label === title ? place.detail : `${place.detail}. ${title}`,
       meter: isZoned(layer) && summary.level ? { layer, level: summary.level } : null,
-      breakdown: isZoned(layer) && summary.levels ? { layer, summary: summary.levels } : null,
+      breakdown:
+        isZoned(layer) && summary.levels
+          ? { layer, summary: summary.levels, missing: summary.missing?.share ?? 0 }
+          : null,
       note: placeNote(layer, summary),
     },
   }

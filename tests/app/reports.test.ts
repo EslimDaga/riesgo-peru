@@ -4,6 +4,7 @@ import type { LayerAnswer } from '@/lib/point-query'
 import {
   answerReports,
   CITY_DAMAGE_REPORT,
+  COUPLING_REPORT,
   coverUrl,
   DAMAGE_REPORTS,
   DISTRICT_LEVELS_REPORT,
@@ -51,6 +52,7 @@ describe('reports', () => {
       CITY_DAMAGE_REPORT,
       LIMA_SOIL_REPORT,
       SHAKING_REPORT,
+      COUPLING_REPORT,
       DISTRICT_LEVELS_REPORT,
     ]
     expect(reports.filter((report) => !existsSync(`public${coverUrl(report)}`))).toEqual([])

@@ -19,11 +19,12 @@ import {
 } from './build/hazards/build.ts'
 import { BLOCKS, countBlocks } from './build/hazards/building-damage.ts'
 import { readDistrictLevels } from './build/hazards/earthquake.ts'
+import { keepReportsOfYear } from './build/hazards/earthquake-catalog.ts'
 import { HAZARD_SOURCES } from './build/hazards/index.ts'
 import { areaInputs, markerInputs } from './build/hazards/source.ts'
 import { describeSource, findLatestEarthquake, writeManifest } from './build/manifest.ts'
 import { overviewFiles } from './build/overview.ts'
-import { writePlaces, type AllCounts, type AreaCounts } from './build/places.ts'
+import { writePlaces, type AllCounts, type AreaCounts, type LayerMarkers } from './build/places.ts'
 import { readSuggestions } from './build/suggestions.ts'
 import { TILE_CACHE_DIR, TILES_DIR } from './lib/paths.ts'
 import { joinTiles } from './lib/tippecanoe.ts'
@@ -65,6 +66,8 @@ const buildOnce = async <T>(task: {
 await Promise.all([TILES_DIR, TILE_CACHE_DIR].map((path) => mkdir(path, { recursive: true })))
 await access(resolve(TILES_DIR, BASEMAP_FILE))
 
+await keepReportsOfYear()
+
 const areas = await readAreas()
 const boundaries = await signatureOf(BOUNDARY_LAYERS.map(inputFile))
 await buildOnce({
@@ -77,7 +80,7 @@ await buildOnce({
 
 const findDistrict = createDistrictFinder(areas.districts)
 const areaCounts = new Map<HazardId, AreaCounts>()
-const markerCounts = new Map<MarkedLayerId, ReadonlyMap<string, number>>()
+const markerCounts = new Map<MarkedLayerId, LayerMarkers>()
 
 const isRequested = (...names: string[]) =>
   values.force || names.some((name) => values.only.includes(name))
@@ -98,14 +101,17 @@ for (const source of HAZARD_SOURCES) {
   areaCounts.set(id, { levels: new Map(levels), gaps: new Set(gaps) })
   for (const markers of source.markers) {
     const name = `${markers.layer}-markers`
-    const found = await buildOnce({
+    const { counts, latest } = await buildOnce({
       name,
       signature: await signatureWithin(markerInputs(source, markers.layer)),
       schema: markerCountsSchema,
       forced: forced || isRequested(markers.layer, name),
       build: () => buildMarkers(markers, areas, findDistrict),
     })
-    markerCounts.set(markers.layer, new Map(found))
+    markerCounts.set(markers.layer, {
+      counts: new Map(counts),
+      latest: latest && { year: latest.year, counts: new Map(latest.counts) },
+    })
   }
 }
 
@@ -125,7 +131,8 @@ const counts: AllCounts = {
 }
 
 for (const archive of ARCHIVE_IDS) {
-  const layers = HAZARD_SOURCES.filter(({ id }) => ARCHIVE_OF[id] === archive).flatMap(tileLayersOf)
+  const members = HAZARD_SOURCES.filter(({ id }) => ARCHIVE_OF[id] === archive)
+  const layers = (await Promise.all(members.map(tileLayersOf))).flat()
   await buildOnce({
     name: `${archive}-archive`,
     signature: await signatureOf(layers),

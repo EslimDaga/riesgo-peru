@@ -1,6 +1,12 @@
-import { levelLabel, type HazardLevel } from './hazard-levels.ts'
-import { describeDistrictLevel, placeStatus } from './layer-copy.ts'
-import { isDistrictLayer, type LayerId } from './layers.ts'
+import { levelLabel, SCALES, type HazardLevel } from './hazard-levels.ts'
+import { describeDistrictLevel, describeLatest, placeStatus } from './layer-copy.ts'
+import {
+  isDistrictLayer,
+  isMarkerLayer,
+  isZoned,
+  type LayerId,
+  type ZonedLayerId,
+} from './layers.ts'
 import { mainLevel } from './level-summary.ts'
 import type { PlaceLayer } from './places.ts'
 
@@ -63,7 +69,13 @@ export const mostMarked = (counts: ReadonlyMap<string, number>) =>
 const highShare = ({ levels }: PlaceLayer, from: HazardLevel) =>
   Math.round((levels ?? []).slice(from - 1).reduce((total, share) => total + share, 0))
 
-const LAYERS_WITH_SHARES: readonly LayerId[] = ['flood', 'landslide', 'volcano']
+const SHARE_NAMES: Partial<Record<LayerId, string>> = {
+  flood: 'en nivel alto',
+  landslide: 'en nivel alto',
+  volcano: 'en peligro volcánico alto',
+}
+
+const highLevels = (layer: ZonedLayerId) => (SCALES[layer].levels[4] ? ' o muy alto' : '')
 
 export const suggestionReason = (layer: LayerId, summary: PlaceLayer) => {
   const shaking = layer === 'earthquake' && summary.levels && mainLevel(summary.levels)
@@ -71,8 +83,10 @@ export const suggestionReason = (layer: LayerId, summary: PlaceLayer) => {
   if (layer === 'building-damage' && summary.levels)
     return `${highShare(summary, 4)} % de sus manzanas en nivel IV o V`
   const share = highShare(summary, 3)
-  if (LAYERS_WITH_SHARES.includes(layer) && share >= MIN_SHARE)
-    return `${share} % de su área en nivel alto o muy alto`
+  const name = SHARE_NAMES[layer]
+  if (name && isZoned(layer) && share >= MIN_SHARE)
+    return `${share} % de su área ${name}${highLevels(layer)}`
+  if (isMarkerLayer(layer) && summary.latest) return describeLatest(layer, summary.latest)
   const { text } = placeStatus(layer, summary)
   return isDistrictLayer(layer) && summary.level ? describeDistrictLevel(layer, text) : text
 }

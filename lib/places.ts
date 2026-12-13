@@ -8,10 +8,16 @@ export type PlaceBox = readonly [west: number, south: number, east: number, nort
 
 export type Place = { code: string; name: string; detail: string; box: PlaceBox }
 
+export type MissingData = { share: number; districts: number; total: number }
+
+export type LatestCount = { year: number; count: number }
+
 export type PlaceLayer = {
   levels?: LevelSummary | null
+  missing?: MissingData
   level?: HazardLevel
   count?: number
+  latest?: LatestCount
   blocks?: number
 }
 

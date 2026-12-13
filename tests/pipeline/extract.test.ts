@@ -138,7 +138,11 @@ describe('extractLayer with a paged WFS service', () => {
     typeName: 'demo:stations',
   }
 
-  const download = async (total: number, overrides: Partial<WfsLayer> = {}) => {
+  const download = async (
+    total: number,
+    overrides: Partial<WfsLayer> = {},
+    idOf: (index: number) => number | string = (index) => index,
+  ) => {
     const root = mkdtempSync(join(tmpdir(), 'extract-wfs-'))
     const starts: (string | null)[] = []
     const fetchImpl = async (input: string) => {
@@ -149,6 +153,7 @@ describe('extractLayer with a paged WFS service', () => {
       const length = Math.max(0, Math.min(size, total - start))
       const features = Array.from({ length }, (_, index) => ({
         type: 'Feature',
+        id: idOf(start + index),
         properties: { id: start + index },
       }))
       return new Response(JSON.stringify({ totalFeatures: total, features }))
@@ -177,6 +182,15 @@ describe('extractLayer with a paged WFS service', () => {
 
   it('does not ask for an offset when one page is enough', async () => {
     expect((await download(218)).starts).not.toContain('0')
+  })
+
+  it('always asks for an offset in the catalogs that change order without it', async () => {
+    const { starts } = await download(1_000, { pageSize: 500 })
+    expect(starts.slice(0, 3)).toEqual(['0', '0', '500'])
+  })
+
+  it('rejects a download with repeated features', async () => {
+    await expect(download(1_000, { pageSize: 500 }, () => 'same')).rejects.toThrow(/repeated/)
   })
 
   it('downloads a live layer again even if its size did not change', async () => {

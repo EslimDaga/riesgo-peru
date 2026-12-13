@@ -1,7 +1,9 @@
-type Reading = { today: number; todayLimit: number; recent: number; recentLimit: number }
+const ALERT = 1
+const VERY_LATE = 4
 
-export const isAboveLimit = ({ today, todayLimit, recent, recentLimit }: Reading) =>
-  (todayLimit > 0 && today >= todayLimit) || (recentLimit > 0 && recent >= recentLimit)
+export const isOnAlert = (control: number) => control === ALERT
+
+export const isTooLate = (control: number) => control === VERY_LATE
 
 export const toIsoDate = (date: string) => {
   const [day, month, year] = date.split('/')

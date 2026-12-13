@@ -11,13 +11,13 @@ describe('parseUrlState', () => {
   it('reads a shared map', () => {
     expect(
       parse(
-        'map=-14.0639,-75.7286,13.5&point=-14.0639,-75.7286&place=110101&layer=rain-stations&opacity=40',
+        'map=-14.0639,-75.7286,13.5&point=-14.0639,-75.7286&place=110101&layer=rain&opacity=40',
       ),
     ).toEqual({
       view: { lat: -14.0639, lng: -75.7286, zoom: 13.5 },
       point: { lat: -14.0639, lng: -75.7286 },
       place: '110101',
-      layer: 'rain-stations',
+      layer: 'rain',
       opacity: 40,
     })
   })

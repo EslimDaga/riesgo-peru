@@ -27,17 +27,20 @@ import { PanelSection } from './panel-section'
 import { StatTile, StatTiles } from './stats'
 import { VerdictCard } from './verdict'
 
-type SharesProps = { layer: ZonedLayerId; levels: LevelSummary; blocks?: number }
+type SharesProps = Pick<PlaceLayer, 'missing' | 'blocks'> & {
+  layer: ZonedLayerId
+  levels: LevelSummary
+}
 
-const Shares = ({ layer, levels, blocks }: SharesProps) => {
-  const { value, label } = placeShare(layer, levels)
+const Shares = ({ layer, levels, missing, blocks }: SharesProps) => {
+  const { value, label } = placeShare(layer, levels, missing?.share)
   return (
-    <VerdictCard layer={layer} level={mainLevel(levels)}>
+    <VerdictCard layer={layer} level={mainLevel(levels, missing?.share)}>
       <p className="text-[30px] leading-8 font-bold md:text-[34px] md:leading-9 tracking-tight tabular-nums">
         {value}
       </p>
       <p className="mt-1 mb-4 text-[15px] leading-5 font-medium text-pretty">{label}</p>
-      <LevelBreakdown layer={layer} summary={levels} />
+      <LevelBreakdown layer={layer} summary={levels} missing={missing} />
       {blocks && (
         <p className="mt-3.5 text-[13px] text-foreground/75">
           Contamos {formatCount(blocks)} manzanas con estudio.
@@ -53,8 +56,9 @@ const NO_LEVELS = {
 }
 
 const Summary = ({ layer, summary }: { layer: LayerId; summary: PlaceLayer }) => {
-  const { levels, level, blocks } = summary
-  if (isZoned(layer) && levels) return <Shares layer={layer} levels={levels} blocks={blocks} />
+  const { levels, level, missing, blocks } = summary
+  if (isZoned(layer) && levels)
+    return <Shares layer={layer} levels={levels} missing={missing} blocks={blocks} />
   const copy = levels === null ? NO_LEVELS : describePlace(layer, summary)
   return (
     copy && (
@@ -78,11 +82,15 @@ export const PlacePanel = ({ place }: { place: PlaceProfile }) => {
           {LAYERS[layer].label}. {place.detail}
         </p>
       </PanelHeader>
-      <PanelBody key={`${place.code}-${layer}`}>
+      <PanelBody
+        key={`${place.code}-${layer}`}
+        className="max-md:group-data-[size=peek]/sheet:hidden"
+      >
         <div className="stagger">
           <Summary layer={layer} summary={place.layers[layer]} />
           <Fact icon={Home03Icon} title="¿Y tu casa?">
-            Toca el mapa o busca tu dirección para ver un punto exacto.
+            Toca el mapa o busca tu dirección para ver{' '}
+            {isZoned(layer) ? 'el nivel de esa zona' : 'qué hay cerca'}.
           </Fact>
           <SourceNote />
           <Reports reports={placeReports(layer, place.code)} />

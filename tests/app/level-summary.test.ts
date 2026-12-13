@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { formatPercent, levelShares, mainLevel, unmarkedShare } from '@/lib/level-summary'
+import {
+  formatPercent,
+  isMostlyMissing,
+  levelShares,
+  mainLevel,
+  unmarkedShare,
+} from '@/lib/level-summary'
 
 const ICA = [39.5, 41.8, 4.2, 0] as const
 
@@ -32,6 +38,19 @@ describe('mainLevel', () => {
   it('returns nothing when most of the area is unmarked', () => {
     expect(mainLevel([10, 5, 20, 0])).toBeNull()
     expect(mainLevel([0, 0, 0, 0])).toBeNull()
+  })
+
+  it('does not count the area without data as unmarked', () => {
+    expect(mainLevel([0, 35, 0, 0], 40)).toBeNull()
+    expect(mainLevel([0, 45, 0, 0], 30)).toBe(2)
+  })
+})
+
+describe('isMostlyMissing', () => {
+  it('is true only when the lack of data is the largest share', () => {
+    expect(isMostlyMissing([0, 0.3, 0, 0], 89.8)).toBe(true)
+    expect(isMostlyMissing([0, 45, 0, 0], 30)).toBe(false)
+    expect(isMostlyMissing([0.2, 1.3, 5.6, 0], 30)).toBe(false)
   })
 })
 

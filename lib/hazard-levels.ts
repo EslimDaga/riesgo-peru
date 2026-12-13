@@ -37,12 +37,12 @@ export const SCALES: Record<ZonedLayerId, Scale> = {
     unmarked: 'Sin nivel de sismos',
   },
   tsunami: {
-    levels: { 1: 'Bajo', 2: 'Medio', 3: 'Alto', 4: 'Muy alto' },
+    levels: { 3: 'Alto', 4: 'Muy alto' },
     unmarked: 'Sin nivel de tsunami',
   },
   volcano: {
     levels: { 1: 'Bajo', 2: 'Moderado', 3: 'Alto' },
-    unmarked: 'Fuera de los mapas',
+    unmarked: 'Fuera de las zonas que mostramos',
   },
   cold: {
     levels: { 1: '5 a 30', 2: '30 a 90', 3: '90 a 180', 4: 'Más de 180' },

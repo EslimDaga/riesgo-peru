@@ -26,7 +26,6 @@ export type ArcgisLayer = LayerBase & { kind: 'arcgis'; fields?: readonly string
 export type WfsLayer = LayerBase & {
   kind: 'wfs'
   typeName: string
-  filter?: string
   pageSize?: number
 }
 export type RasterLayer = LayerBase & {
@@ -84,13 +83,7 @@ const senamhi = (id: string, group: LayerGroup, name: string, typeName: string):
   typeName,
 })
 
-const igpCatalog = (
-  id: string,
-  name: string,
-  workspace: string,
-  table: string,
-  filter?: string,
-): WfsLayer => ({
+const igpCatalog = (id: string, name: string, workspace: string, table: string): WfsLayer => ({
   kind: 'wfs',
   id: `igp-${id}`,
   group: 'earthquake_tsunami',
@@ -99,7 +92,6 @@ const igpCatalog = (
   url: `${IGP_CATALOGS}/${workspace}/wfs`,
   typeName: `${workspace}:${table}`,
   pageSize: 500,
-  ...(filter ? { filter } : {}),
 })
 
 const SEISMIC_HAZARD = `${IGP_ROOT}/monitoreocensis/PeligroSismico/MapServer`
@@ -140,7 +132,6 @@ export const LAYERS: readonly LayerSource[] = [
     `${GEOHAZARDS}/7`,
   ),
   ingemmet('other-hazards', 'other_geological', 'Otros peligros geológicos', `${GEOHAZARDS}/1`),
-  ingemmet('earthquakes', 'earthquake_tsunami', 'Sismos 1950-2023', `${NEOTECTONICS}/5`),
   {
     kind: 'arcgis',
     id: 'igp-reported-earthquakes',
@@ -219,11 +210,10 @@ export const LAYERS: readonly LayerSource[] = [
     'catalogo_historico',
   ),
   igpCatalog(
-    'great-earthquakes',
-    'Sismos de magnitud 7 o más desde 1960',
+    'instrumental-earthquakes',
+    'Catálogo sísmico instrumental',
     'CTS_sismoinstrumental',
     'catalogo_instrumental',
-    'magnitud>=7',
   ),
   ingemmet('faults', 'neotectonics', 'Fallas neotectónicas', `${NEOTECTONICS}/1`),
   ingemmet(
@@ -251,6 +241,24 @@ export const LAYERS: readonly LayerSource[] = [
     `${VOLCANOES}/31`,
   ),
   ingemmet('ticsani-high', 'volcanism', 'Peligro alto del volcán Ticsani', `${VOLCANOES}/32`),
+  ingemmet(
+    'ticsani-mudflow-high',
+    'volcanism',
+    'Peligro alto por lahares del volcán Ticsani',
+    `${VOLCANOES}/34`,
+  ),
+  ingemmet(
+    'ticsani-mudflow-moderate',
+    'volcanism',
+    'Peligro moderado por lahares del volcán Ticsani',
+    `${VOLCANOES}/35`,
+  ),
+  ingemmet(
+    'ticsani-mudflow-low',
+    'volcanism',
+    'Peligro bajo por lahares del volcán Ticsani',
+    `${VOLCANOES}/36`,
+  ),
   senamhi(
     'annual-frost',
     'cold',

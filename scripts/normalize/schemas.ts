@@ -45,6 +45,7 @@ export const criticalPointSchema = point({
   Rio_QDA: text,
   Periodo: z.number().int().nullish(),
   ACTIVIDAD: text,
+  TiposPeligro: text,
   Familias: amount,
   Viviendas: amount,
   Peligro: text,
@@ -82,24 +83,18 @@ export const limaSoilSchema = area({ zone: z.string() })
 
 export const damagedBlockSchema = area({ zone: z.string(), group: z.string() })
 
-export const historicEarthquakeSchema = point({
-  FECHA_UTC: z.number(),
-  HORA_UTC: z.string(),
-  PROFUNDIDA: z.number().nullable(),
-  MAGNITUD__: z.number().nullable(),
-  MAGNITUD_1: z.number().nullable(),
-})
-
 export const oldEarthquakeSchema = point({
   fecha_utc: z.string(),
+  hora_utc: z.string(),
   profundidad: z.number(),
   magnitudmb: z.number(),
   magnitudms: z.number(),
   magnitudmw: z.number(),
 })
 
-export const greatEarthquakeSchema = point({
+export const instrumentalEarthquakeSchema = point({
   fecha_utc: z.string(),
+  hora_utc: z.string(),
   profundidad: z.number(),
   magnitud: z.number(),
 })
@@ -141,6 +136,7 @@ export const rainStationSchema = point({
   umbral: z.number().nullable(),
   pp_acum: z.number().nullable(),
   umb_acum: z.number().nullable(),
+  control: z.coerce.number(),
   fecha: z.string(),
   hora: z.string(),
 })

@@ -1,3 +1,4 @@
+import { rm, stat } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { z } from 'zod'
 import { hasZones } from '../../../lib/hazards.ts'
@@ -20,7 +21,12 @@ export const areaCountsSchema = z.object({
   gaps: z.array(z.string()),
 })
 
-export const markerCountsSchema = z.array(z.tuple([z.string(), z.number()]))
+const codeCountsSchema = z.array(z.tuple([z.string(), z.number()]))
+
+export const markerCountsSchema = z.object({
+  counts: codeCountsSchema,
+  latest: z.object({ year: z.number(), counts: codeCountsSchema }).nullable(),
+})
 export const blockCountsSchema = z.array(z.tuple([z.string(), z.array(z.number())]))
 
 export type AreaCounts = z.infer<typeof areaCountsSchema>
@@ -44,12 +50,16 @@ const ZONE_OPTIONS = [
 
 const tileCache = (name: string) => resolve(TILE_CACHE_DIR, `${name}.pmtiles`)
 
+const hasFeatures = async (name: string) => (await stat(normalizedLayer(name).path)).size > 0
+
 const buildLayer = async (
   name: string,
   zooms: readonly [number, number],
   options: readonly string[],
 ) => {
-  await buildTiles(tileCache(name), [normalizedLayer(name)], zooms, options)
+  if (await hasFeatures(name))
+    return buildTiles(tileCache(name), [normalizedLayer(name)], zooms, options)
+  await rm(tileCache(name), { force: true })
 }
 
 const SHAPE_OPTIONS = [
@@ -103,18 +113,34 @@ const verticesOf = ({ geometry }: Marker) => {
   return geometry.type === 'LineString' ? geometry.coordinates : geometry.coordinates.flat()
 }
 
+const addOne = (counts: Map<string, number>, code: string) =>
+  counts.set(code, (counts.get(code) ?? 0) + 1)
+
+const latestOf = (countsByYear: ReadonlyMap<number, ReadonlyMap<string, number>>) => {
+  const [latest] = [...countsByYear].toSorted(([a], [b]) => b - a)
+  return latest ? { year: latest[0], counts: [...latest[1]] } : null
+}
+
 export const buildMarkers = async (
   { layer, hasDetails, read }: MarkerSource,
   areas: Areas,
   findDistrict: DistrictFinder,
 ): Promise<MarkerCounts> => {
   const counts = new Map<string, number>()
+  const countsByYear = new Map<number, Map<string, number>>()
   const places = new Map(areas.districts.map(({ code, name, region }) => [code, { name, region }]))
   const details: object[] = []
   const countMarkers = async function* () {
     for await (const marker of read(areas)) {
       const codes = new Set(verticesOf(marker).map(([lng = 0, lat = 0]) => findDistrict(lng, lat)))
-      for (const code of codes) if (code) counts.set(code, (counts.get(code) ?? 0) + 1)
+      for (const code of codes) {
+        if (!code) continue
+        addOne(counts, code)
+        if (!marker.year) continue
+        const ofYear = countsByYear.get(marker.year) ?? new Map<string, number>()
+        addOne(ofYear, code)
+        countsByYear.set(marker.year, ofYear)
+      }
       const ref = hasDetails ? { ref: details.length + 1 } : {}
       if (hasDetails) {
         const place = places.get([...codes][0] ?? '')
@@ -138,7 +164,7 @@ export const buildMarkers = async (
     await writeLines(normalizedLayer(`${layer}_details`).path, details)
     await buildLayer(`${layer}_details`, DETAILS_ZOOMS, [...EXACT, '--drop-rate=1'])
   }
-  return [...counts]
+  return { counts: [...counts], latest: latestOf(countsByYear) }
 }
 
 const buildShapes = async ({ name, firstZoom = FIRST_ZOOM, read }: ShapeSource, areas: Areas) => {
@@ -160,7 +186,7 @@ const buildDetailed = async ({ layer, read }: DetailedSource) => {
   await buildLayer(name, [GRID_ZOOM, MAX_ZOOM], DETAILED_OPTIONS)
 }
 
-export const tileLayersOf = ({
+const layerNamesOf = ({
   id,
   marksGaps,
   readZones,
@@ -177,9 +203,13 @@ export const tileLayersOf = ({
       `${layer}_markers`,
       hasDetails && `${layer}_details`,
     ]),
-  ]
-    .filter((name) => typeof name === 'string')
-    .map(tileCache)
+  ].filter((name) => typeof name === 'string')
+
+export const tileLayersOf = async (source: HazardSource) => {
+  const names = layerNamesOf(source)
+  const filled = await Promise.all(names.map(hasFeatures))
+  return names.filter((_, index) => filled[index]).map(tileCache)
+}
 
 export const buildAreas = async (source: HazardSource, areas: Areas): Promise<AreaCounts> => {
   const zones = await buildZones(source, areas)

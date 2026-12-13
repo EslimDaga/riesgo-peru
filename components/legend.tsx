@@ -47,13 +47,18 @@ const magnitudeKeys = (color: string): readonly Key[] => [
 const KEYS: Partial<Record<LayerId, readonly Key[]>> = {
   'plate-coupling': [
     { label: 'Sismo grande y su año', shape: 'size-3 rounded-full border-2 border-foreground' },
-    { label: 'Zona trabada del mar', shape: 'text-sm font-bold', text: 'A1' },
+    {
+      label: 'Zona de más energía',
+      detail: 'Donde IGP cree que se acumula más, según su estudio de 2014.',
+      shape: 'text-sm font-bold',
+      text: 'A1',
+    },
   ],
   flood: [
     GAP_KEY,
     {
       label: 'Caso registrado',
-      detail: 'Un evento que INGEMMET inspeccionó y registró.',
+      detail: 'Un caso que está en el inventario de INGEMMET.',
       shape: `size-3 ${DOT}`,
       color: themed(MARKER_COLORS.flood),
     },
@@ -69,7 +74,7 @@ const KEYS: Partial<Record<LayerId, readonly Key[]>> = {
     GAP_KEY,
     {
       label: 'Caso registrado',
-      detail: 'Un evento que INGEMMET inspeccionó y registró.',
+      detail: 'Un caso que está en el inventario de INGEMMET.',
       shape: `size-3 ${DOT}`,
       color: themed(MARKER_COLORS['landslide-records']),
     },
@@ -84,11 +89,11 @@ const KEYS: Partial<Record<LayerId, readonly Key[]>> = {
   ],
   'rain-stations': [
     {
-      label: 'Bajo el límite de SENAMHI',
+      label: 'Sin alerta de SENAMHI',
       shape: `size-3 ${DOT}`,
       color: themed(MARKER_COLORS['rain-stations']),
     },
-    { label: 'Sobre el límite', shape: `size-3 ${DOT}`, color: themed(ALERT_COLOR) },
+    { label: 'En alerta', shape: `size-3 ${DOT}`, color: themed(ALERT_COLOR) },
   ],
 }
 

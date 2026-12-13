@@ -11,6 +11,7 @@ const sourceSchema = z.object({
   sourceUrl: z.url(),
   retrievedAt: z.iso.date(),
   count: z.number().int().nonnegative(),
+  shown: z.number().int().nonnegative().optional(),
 })
 
 const overviewSchema = z.object({ light: z.string(), dark: z.string() })

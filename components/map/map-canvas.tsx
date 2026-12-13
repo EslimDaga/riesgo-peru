@@ -10,10 +10,9 @@ import { useMediaQuery } from '@/hooks/use-media-query'
 import { useOutlineReveal } from '@/hooks/use-outline-reveal'
 import { useTheme } from '@/hooks/use-theme'
 import { findMarkerPosition } from '@/lib/archives'
-import { SOIL_LAYER } from '@/lib/layer-styles'
 import { boxOf, pointZoomOf } from '@/lib/layers'
 import type { Manifest } from '@/lib/manifest'
-import { addImageResolver, createStyle } from '@/lib/map-setup'
+import { addImageResolver, createStyle, showsSoils } from '@/lib/map-setup'
 import { useMapStore, type SharedMap } from '@/lib/map-store'
 import { BASEMAP_ID, LIGHT_PRESETS } from '@/lib/map-style'
 import { MAP_LANGUAGE, MAP_PROJECTION, MAPBOX_TOKEN } from '@/lib/mapbox'
@@ -61,10 +60,6 @@ const visibleView = (map: MapboxMap) => {
 
 const exactPosition = ({ files }: Manifest, marker: DrawnMarker) =>
   findMarkerPosition(files, marker).catch(() => marker.position)
-
-const showsSoils = (map: MapboxMap) =>
-  Boolean(map.getLayer(SOIL_LAYER)) &&
-  map.queryRenderedFeatures({ layers: [SOIL_LAYER] }).length > 0
 
 const initialViewOf = ({ view, point, place, layer }: SharedMap) => {
   if (view) return { longitude: view.lng, latitude: view.lat, zoom: view.zoom }
@@ -160,7 +155,7 @@ export const MapCanvas = () => {
       pitchWithRotate={false}
       touchPitch={false}
       attributionControl={false}
-      logoPosition="top-right"
+      logoPosition="bottom-left"
       fadeDuration={200}
       locale={{ 'Map.Title': 'Mapa de peligros del Perú' }}
       onLoad={({ target }) => {

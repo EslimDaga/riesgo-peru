@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { mkdir } from 'node:fs/promises'
+import { mkdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
   fetchCount,
@@ -9,10 +9,12 @@ import {
   fetchLayerInfo,
   objectIdField,
   SMALL_LAYER_LIMIT,
+  featureSchema,
   type Feature,
 } from '../lib/arcgis.ts'
 import { RemoteError, type Http } from '../lib/http.ts'
 import { fetchWfsFeatures, type WfsPage } from '../lib/wfs.ts'
+import { readFeatures } from '../lib/ndjson.ts'
 import { fetchPdfAreas } from '../lib/geo-pdf.ts'
 import { fetchColoredCells } from '../lib/map-image.ts'
 import type { ArcgisLayer, GeoPdfLayer, LayerSource, RasterLayer, WfsLayer } from '../sources.ts'
@@ -103,7 +105,7 @@ const planWfs = async (layer: WfsLayer, http: Http): Promise<Plan> => {
     (await read({ start, size: end - start + 1 })).features
   return {
     expected: totalFeatures,
-    signature: `${totalFeatures}-${pageSize}`,
+    signature: `${totalFeatures}-${pageSize}${layer.pageSize ? '-indexed' : ''}`,
     windows: rangeWindows(0, totalFeatures - 1, pageSize),
     load,
   }
@@ -156,6 +158,17 @@ const collectWindow = async (
   return [...first, ...(await collectWindow(halves[1], nested, dir, load))]
 }
 
+const hasRepeatedFeatures = async (dir: string, parts: readonly Part[]) => {
+  const seen = new Set<unknown>()
+  for (const { file } of parts)
+    for await (const { id } of readFeatures(join(dir, file), featureSchema)) {
+      if (id === undefined) continue
+      if (seen.has(id)) return true
+      seen.add(id)
+    }
+  return false
+}
+
 export const extractLayer = async (
   layer: LayerSource,
   { http, cacheDir, outDir, log, now = Date.now }: ExtractDeps,
@@ -180,6 +193,10 @@ export const extractLayer = async (
   const count = sumCounts(parts)
   if (count !== expected)
     throw new Error(`${layer.id}: expected ${expected} features, got ${count}`)
+  if (layer.kind === 'wfs' && (await hasRepeatedFeatures(dir, parts))) {
+    await rm(dir, { recursive: true })
+    throw new Error(`${layer.id}: the service repeated some features`)
+  }
   await mkdir(outDir, { recursive: true })
   await mergeParts(dir, parts, target)
   await writeReceipt(receiptPath, { signature, count })

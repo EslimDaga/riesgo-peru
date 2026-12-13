@@ -5,6 +5,7 @@ import { LegendButton } from './legend-button'
 import { LegendCard } from './legend-card'
 import { MapCanvas } from './map-canvas'
 import { MapControls } from './map-controls'
+import { MapCredits } from './map-credits'
 
 const LEGEND_HEIGHT = '--legend-rest'
 
@@ -22,9 +23,10 @@ const trackLegendHeight = (legend: HTMLDivElement) => {
 
 export const MapStage = () => (
   <>
-    <div className="absolute inset-0">
+    <div data-main-map className="absolute inset-0">
       <MapCanvas />
     </div>
+    <MapCredits className="map-credits absolute right-3 max-w-[calc(100%-7rem)] max-md:bottom-(--credits-rest) max-md:in-data-[sheet=full]:hidden md:right-6 md:bottom-0.5 md:gap-x-2 md:px-1.5 md:text-[11px]" />
     <div className="pointer-events-none absolute right-3 animate-rise max-md:top-(--top-chrome) md:right-6 md:bottom-6 max-md:in-data-[sheet=full]:hidden">
       <MapControls />
     </div>

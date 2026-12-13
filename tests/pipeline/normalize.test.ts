@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { groupCriticalPoints } from '../../scripts/normalize/critical-points.ts'
-import { firstVisibleZoom, toIsoTime } from '../../scripts/normalize/earthquakes.ts'
+import {
+  correctMagnitude,
+  firstVisibleZoom,
+  parseCatalogDate,
+} from '../../scripts/normalize/earthquakes.ts'
 import { faultActivity } from '../../scripts/normalize/faults.ts'
 import { isPublished, landslideType } from '../../scripts/normalize/landslides.ts'
 import {
   hasEnoughData,
   isMissingUnder,
+  missingUnder,
   summarizeLevels,
   sumLevelCounts,
   sumUnder,
@@ -19,7 +24,7 @@ import {
   volcanoLevel,
 } from '../../scripts/normalize/levels.ts'
 import { formatPlaceName } from '../../scripts/normalize/places.ts'
-import { isAboveLimit, toIsoDate } from '../../scripts/normalize/rain.ts'
+import { isOnAlert, isTooLate, toIsoDate } from '../../scripts/normalize/rain.ts'
 import { createThinner } from '../../scripts/normalize/thinning.ts'
 
 describe('levels', () => {
@@ -112,9 +117,22 @@ describe('faultActivity', () => {
 })
 
 describe('earthquakes', () => {
-  it('joins the day and the clock of a record', () => {
-    expect(toIsoTime(Date.UTC(1970, 4, 31), '20:23:28')).toBe('1970-05-31T20:23:28.000Z')
-    expect(toIsoTime(Date.UTC(1604, 10, 24), '')).toBe('1604-11-24T00:00:00.000Z')
+  it.each([
+    ['29/10/1746', '03:30:00', { year: 1746, date: '1746-10-28' }],
+    ['24/11/1604', '18:30:00', { year: 1604, date: '1604-11-24' }],
+    ['15/8/2007', '23:40:57.000', { year: 2007, date: '2007-08-15' }],
+    ['2025-01-01', '02:10:00', { year: 2024, date: '2024-12-31' }],
+    ['15/11/1555', '00:00:00', { year: 1555, date: '1555-11-15' }],
+    ['-/-/1471', '00:00:00', { year: 1471, date: null }],
+    ['-/01/1533', '00:00:00', { year: 1533, date: null }],
+  ])('reads %s at %s as the day in Peru', (day, clock, expected) => {
+    expect(parseCatalogDate(day, clock)).toEqual(expected)
+  })
+
+  it('uses the magnitude of the IGP report for 1604', () => {
+    expect(correctMagnitude('1604-11-24', 9.4)).toBe(8.4)
+    expect(correctMagnitude('1746-10-28', 8.8)).toBe(8.8)
+    expect(correctMagnitude(null, 7)).toBe(7)
   })
 
   it('shows strong earthquakes from farther away', () => {
@@ -123,16 +141,9 @@ describe('earthquakes', () => {
 })
 
 describe('rain stations', () => {
-  const reading = { today: 3, todayLimit: 10, recent: 20, recentLimit: 40 }
-
-  it('warns when either limit is reached', () => {
-    expect(isAboveLimit(reading)).toBe(false)
-    expect(isAboveLimit({ ...reading, today: 10 })).toBe(true)
-    expect(isAboveLimit({ ...reading, recent: 41 })).toBe(true)
-  })
-
-  it('ignores a missing limit', () => {
-    expect(isAboveLimit({ ...reading, todayLimit: 0, recentLimit: 0 })).toBe(false)
+  it('follows the state that SENAMHI gives to each station', () => {
+    expect([1, 2, 3, 4].map(isOnAlert)).toEqual([true, false, false, false])
+    expect([1, 2, 3, 4].map(isTooLate)).toEqual([false, false, false, true])
   })
 
   it('reads dates written day first', () => {
@@ -141,7 +152,13 @@ describe('rain stations', () => {
   })
 })
 
-const DETAILS = { measures: null, families: 0, danger: null, link: null }
+const DETAILS = {
+  measures: null,
+  hazards: null,
+  families: 0,
+  danger: null,
+  link: null,
+}
 
 describe('groupCriticalPoints', () => {
   const record = (lng: number, year: number | null, sector: string) => ({
@@ -163,7 +180,7 @@ describe('groupCriticalPoints', () => {
         position: [-75.7, -14],
         sector: 'Mollendo',
         river: 'Ica',
-        years: '2017-2020',
+        years: [2017, 2018, 2020],
         details: { ...DETAILS, homes: 2020 },
       },
     ])
@@ -176,8 +193,8 @@ describe('groupCriticalPoints', () => {
   })
 
   it('handles single and missing years', () => {
-    expect(groupCriticalPoints([record(-75.7, 2018, 'A')])[0]?.years).toBe('2018')
-    expect(groupCriticalPoints([record(-75.7, null, 'A')])[0]?.years).toBeNull()
+    expect(groupCriticalPoints([record(-75.7, 2018, 'A')])[0]?.years).toEqual([2018])
+    expect(groupCriticalPoints([record(-75.7, null, 'A')])[0]?.years).toEqual([])
   })
 })
 
@@ -210,6 +227,26 @@ describe('isMissingUnder', () => {
 
   it('does not call an unknown area missing', () => {
     expect(isMissingUnder(districts, new Set(), '15')).toBe(false)
+  })
+})
+
+describe('missingUnder', () => {
+  const levels = new Map([
+    ['110101', [30, 0, 0, 0, 0]],
+    ['110102', [20, 50, 0, 0, 0]],
+    ['120101', [10, 0, 0, 0, 0]],
+  ])
+
+  it('tells which part of an area lacks data', () => {
+    expect(missingUnder(levels, new Set(['110101']), '11')).toEqual({
+      share: 30,
+      districts: 1,
+      total: 2,
+    })
+  })
+
+  it('stays quiet when every district has data', () => {
+    expect(missingUnder(levels, new Set(['120101']), '11')).toBeNull()
   })
 })
 

@@ -7,6 +7,7 @@ import { toLabel, toSentence } from '../../normalize/texts.ts'
 import { createThinner, thinOut } from '../../normalize/thinning.ts'
 import { CRITICAL_ZONES, readCriticalZones } from './critical-zones.ts'
 import { toEventMarker } from './hazard-events.ts'
+import { findWorkingFiles } from './river-files.ts'
 import {
   LABEL_LENGTH,
   readLayer,
@@ -21,6 +22,9 @@ const ZONES = 'ingemmet-flood-susceptibility'
 const CRITICAL_POINTS = 'ana-critical-points'
 const EVENTS = 'ingemmet-other-hazards'
 const UNKNOWN_DANGER = 'Sin Especificar'
+const FIRST_YEAR_WITH_FILES = 2025
+
+const hasWorkingFile = (year: number | null | undefined) => (year ?? 0) >= FIRST_YEAR_WITH_FILES
 
 const readZones = async function* (): AsyncGenerator<Zone> {
   for await (const { geometry, properties } of readLayer(ZONES, gridcodeSchema)) {
@@ -40,19 +44,23 @@ const readRiverPoints = async function* (): AsyncGenerator<Marker> {
       river: properties.Rio_QDA,
       details: {
         measures: toSentence(properties.ACTIVIDAD, TEXT_LENGTH),
+        hazards: properties.TiposPeligro && toSentence(properties.TiposPeligro, TEXT_LENGTH),
         homes: properties.Viviendas,
         families: properties.Familias,
         danger: properties.Peligro === UNKNOWN_DANGER ? null : properties.Peligro,
-        link: properties.Enlace && encodeURI(properties.Enlace),
+        link: hasWorkingFile(properties.Periodo) ? properties.Enlace : null,
       },
     })
+  const points = groupCriticalPoints(records)
+  const files = await findWorkingFiles(points.flatMap(({ details }) => details.link ?? []))
   const firstZoomAt = createThinner()
-  for (const { position, details, ...properties } of groupCriticalPoints(records))
+  for (const { position, details, years, ...properties } of points)
     yield {
       geometry: { type: 'Point', coordinates: position },
+      year: years.at(-1),
       firstZoom: firstZoomAt(position),
-      properties: withoutBlanks(properties),
-      details: withoutBlanks(details),
+      properties: withoutBlanks({ ...properties, years: years.join() || null }),
+      details: withoutBlanks({ ...details, link: files.get(details.link ?? '') ?? null }),
     }
 }
 
@@ -74,15 +82,17 @@ export const floodSource: HazardSource = {
     { id: ZONES, title: 'Susceptibilidad a inundación de ríos', layers: ['flood'] },
     {
       id: EVENTS,
-      title: 'Inventario de inundaciones y erosión de ríos',
+      title: 'Otros peligros geológicos',
       layers: ['flood'],
       markers: ['flood'],
+      shown: readEvents,
     },
     {
       id: CRITICAL_ZONES,
-      title: 'Zonas críticas por inundación',
+      title: 'Zonas críticas de todos los peligros',
       layers: ['flood'],
       markers: ['flood'],
+      shown: () => readCriticalZones('flood'),
     },
     {
       id: CRITICAL_POINTS,

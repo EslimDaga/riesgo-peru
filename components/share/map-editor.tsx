@@ -3,6 +3,7 @@
 import mapboxgl, { type Map as MapboxMap } from 'mapbox-gl'
 import { useCallback, useState, type CSSProperties, type RefObject } from 'react'
 import { useManifest } from '@/components/app-providers'
+import { MapCredits } from '@/components/map/map-credits'
 import { addImageResolver, createStyle, disposeMap } from '@/lib/map-setup'
 import { cameraOf } from '@/lib/map-snapshot'
 import type { StyleOptions } from '@/lib/map-style'
@@ -60,12 +61,14 @@ export const MapEditor = ({ mapRef, box, pin, mapStyle, area }: MapEditorProps) 
   )
 
   return (
-    <div
-      ref={mount}
-      role="application"
-      aria-label="Mapa de la imagen: arrastra para moverlo"
-      style={{ ...area, position: 'absolute' }}
-      className="overflow-hidden rounded-xl ring-2 ring-brand-ink"
-    />
+    <div style={area} className="absolute overflow-hidden rounded-xl ring-2 ring-brand-ink">
+      <div
+        ref={mount}
+        role="application"
+        aria-label="Mapa de la imagen: arrastra para moverlo"
+        style={{ position: 'absolute', inset: 0 }}
+      />
+      <MapCredits className="absolute right-0 bottom-0 max-w-[calc(100%-6.25rem)]" />
+    </div>
   )
 }

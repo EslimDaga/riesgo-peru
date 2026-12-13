@@ -130,7 +130,11 @@ export const Sources = () => {
 }
 
 export const Disclaimer = () => (
-  <p className="pt-5 pb-5 text-[13px] text-pretty text-muted-foreground">
-    Sitio no oficial: no reemplaza una evaluación de riesgo. Mapa: © Mapbox © OpenStreetMap.
-  </p>
+  <div className="space-y-1.5 pt-5 pb-5 text-[13px] text-pretty text-muted-foreground">
+    <p>
+      Sitio no oficial. Para evaluar tu vivienda, pregunta en el área de Gestión del Riesgo de
+      Desastres de tu municipalidad.
+    </p>
+    <p>Mapa: © Mapbox © OpenStreetMap.</p>
+  </div>
 )

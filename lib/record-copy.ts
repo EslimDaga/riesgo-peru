@@ -1,5 +1,5 @@
-import { formatCount, formatDecimal } from './format.ts'
-import { describeNearby, readNumber, readText } from './layer-copy.ts'
+import { formatCount, formatDecimal, joinNames } from './format.ts'
+import { describeNearby, readNumber, readText, readYears } from './layer-copy.ts'
 import type { MarkedLayerId } from './layers.ts'
 import type { Details, NearbyMarker } from './point-query.ts'
 
@@ -22,7 +22,7 @@ const SOURCES: Record<MarkedLayerId, string> = {
   'river-points': 'ANA',
   'landslide-records': 'INGEMMET',
   'recent-earthquakes': 'IGP',
-  'past-earthquakes': 'INGEMMET',
+  'past-earthquakes': 'IGP',
   fault: 'INGEMMET',
   'active-volcanoes': 'INGEMMET',
   'potential-volcanoes': 'INGEMMET',
@@ -47,8 +47,6 @@ const atRisk = (details: Details) =>
     .filter(Boolean)
     .join(' y ') || null
 
-const formatYears = (years: string | null) => years?.replace('-', ' a ') ?? null
-
 const eventFacts = (details: Details) =>
   toFacts({
     Peligros: readText(details, 'hazards'),
@@ -58,13 +56,25 @@ const eventFacts = (details: Details) =>
     [DATE_LABEL]: readText(details, 'year'),
   })
 
-const riverFacts = (details: Details) =>
-  toFacts({
+const proposalFact = (details: Details, years: readonly string[]) => {
+  const measures = readText(details, 'measures')
+  const year = years.at(-1)
+  if (!measures) return {}
+  return {
+    [`Qué propuso ANA${year ? ` en ${year}` : ''}`]: `${measures} No sabemos si ya se hizo.`,
+  }
+}
+
+const riverFacts = (details: Details) => {
+  const years = readYears(details)
+  return toFacts({
+    Peligros: readText(details, 'hazards'),
     'Nivel de peligro': readText(details, 'danger'),
     'En riesgo': atRisk(details),
-    'Qué falta hacer': readText(details, 'measures'),
-    'Años reportado': formatYears(readText(details, 'years')),
+    ...proposalFact(details, years),
+    'Años en que ANA lo reportó': joinNames(years) || null,
   })
+}
 
 const depthFacts = (details: Details) => {
   const depth = readNumber(details, 'depth')
@@ -85,7 +95,13 @@ const placeOf = (details: Details) => {
   return region && region !== district ? `${district}, ${region}` : district
 }
 
+const VOLCANO_CENTER = {
+  url: 'https://www.igp.gob.pe/servicios/centro-vulcanologico-nacional/',
+  label: 'Ver en IGP cómo está hoy',
+}
+
 const linkOf = (layer: MarkedLayerId, details: Details) => {
+  if (layer === 'active-volcanoes') return VOLCANO_CENTER
   const url = readText(details, 'link')
   if (!url) return null
   return { url, label: layer === 'river-points' ? 'Ver la ficha de ANA' : 'Ver el informe' }

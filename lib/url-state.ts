@@ -1,4 +1,4 @@
-import { isLayerId, type LayerId } from './layers.ts'
+import { isVisibleLayerId, type LayerId } from './layers.ts'
 
 export type LngLat = { lng: number; lat: number }
 export type MapView = LngLat & { zoom: number }
@@ -45,7 +45,8 @@ const parseView = (value: string | null): MapView | null => {
 
 const parsePlace = (value: string | null) => (value && PLACE_CODE.test(value) ? value : null)
 
-const parseLayer = (value: string | null) => (isLayerId(value) ? value : DEFAULT_URL_STATE.layer)
+const parseLayer = (value: string | null) =>
+  isVisibleLayerId(value) ? value : DEFAULT_URL_STATE.layer
 
 const parseOpacity = (value: string | null): number => {
   const [opacity] = parseNumbers(value, 1) ?? []

@@ -4,23 +4,26 @@ import { SOIL_MIN_ZOOM } from '../../../lib/soils.ts'
 import { readDbf } from '../../lib/dbf.ts'
 import { MANUAL_DIR } from '../../lib/paths.ts'
 import { readZipEntry } from '../../lib/zip.ts'
-import { firstVisibleZoom, toIsoTime } from '../../normalize/earthquakes.ts'
+import { firstVisibleZoom } from '../../normalize/earthquakes.ts'
 import { seismicLevel } from '../../normalize/levels.ts'
-import {
-  historicEarthquakeSchema,
-  reportedEarthquakeSchema,
-  seismicDistrictSchema,
-} from '../../normalize/schemas.ts'
+import { seismicDistrictSchema } from '../../normalize/schemas.ts'
 import { SEISMIC_DISTRICTS } from '../../sources.ts'
 import type { Areas } from '../areas.ts'
 import { toFeature } from '../features.ts'
 import { BLOCKS, readBlocks } from './building-damage.ts'
 import {
+  dayOfReport,
+  INSTRUMENTAL_EARTHQUAKES,
+  OLD_EARTHQUAKES,
+  readCatalog,
+  readInstrumentalEarthquakes,
+  readReportedEarthquakes,
+  REPORTED_EARTHQUAKES,
+} from './earthquake-catalog.ts'
+import {
   CITY_SOILS,
   COUPLING,
-  GREAT_EARTHQUAKES,
   LIMA_SOILS,
-  OLD_EARTHQUAKES,
   readAsperities,
   readCoupling,
   readGreatEarthquakes,
@@ -29,24 +32,7 @@ import {
   readSurroundings,
   SHAKING,
 } from './seismic-map.ts'
-import {
-  readLayer,
-  withoutBlanks,
-  type DistrictLevels,
-  type HazardSource,
-  type Marker,
-} from './source.ts'
-
-const HISTORIC = 'ingemmet-earthquakes'
-const REPORTED = 'igp-reported-earthquakes'
-
-export type Earthquake = {
-  position: [number, number]
-  magnitude: number
-  depth: number | null
-  occurredAt: string
-  place: string | null
-}
+import { withoutBlanks, type DistrictLevels, type HazardSource, type Marker } from './source.ts'
 
 export const readDistrictLevels = async (): Promise<DistrictLevels> => {
   const { archive, entry } = SEISMIC_DISTRICTS
@@ -75,44 +61,30 @@ const readDistrictZones = (layer: DistrictLayerId) =>
     }
   }
 
-export const readReportedEarthquakes = async function* (): AsyncGenerator<Earthquake> {
-  for await (const { geometry, properties } of readLayer(REPORTED, reportedEarthquakeSchema))
-    if (properties.magnitud && properties.fechaevento)
-      yield {
-        position: geometry.coordinates,
-        magnitude: properties.magnitud,
-        depth: properties.prof,
-        occurredAt: new Date(properties.fechaevento).toISOString(),
-        place: properties.ref,
-      }
-}
+const roundMagnitude = (magnitude: number) => Math.round(magnitude * 10) / 10
 
-const readHistoricEarthquakes = async function* (): AsyncGenerator<Earthquake> {
-  for await (const { geometry, properties } of readLayer(HISTORIC, historicEarthquakeSchema)) {
-    const magnitude = properties.MAGNITUD__ || properties.MAGNITUD_1
-    if (magnitude)
-      yield {
-        position: geometry.coordinates,
-        magnitude,
-        depth: properties.PROFUNDIDA,
-        occurredAt: toIsoTime(properties.FECHA_UTC, properties.HORA_UTC),
-        place: null,
-      }
-  }
-}
-
-const toMarker = ({ position, magnitude, ...details }: Earthquake): Marker => ({
+const toMarker = (
+  position: [number, number],
+  magnitude: number,
+  details: Record<string, string | number | null>,
+): Marker => ({
   geometry: { type: 'Point', coordinates: position },
-  properties: withoutBlanks({ ...details, magnitude: Math.round(magnitude * 10) / 10 }),
+  properties: withoutBlanks({ ...details, magnitude: roundMagnitude(magnitude) }),
 })
 
 const readRecentMarkers = async function* (): AsyncGenerator<Marker> {
-  for await (const earthquake of readReportedEarthquakes()) yield toMarker(earthquake)
+  for await (const report of readReportedEarthquakes()) {
+    const { position, magnitude, depth, place } = report
+    yield toMarker(position, magnitude, { depth, place, occurredAt: dayOfReport(report).date })
+  }
 }
 
 const readPastMarkers = async function* (): AsyncGenerator<Marker> {
-  for await (const earthquake of readHistoricEarthquakes())
-    yield { ...toMarker(earthquake), firstZoom: firstVisibleZoom(earthquake.magnitude) }
+  for await (const { position, magnitude, depth, year, date } of readCatalog())
+    yield {
+      ...toMarker(position, magnitude, { depth, occurredAt: date ?? String(year) }),
+      firstZoom: firstVisibleZoom(magnitude),
+    }
 }
 
 export const earthquakeSource: HazardSource = {
@@ -126,22 +98,28 @@ export const earthquakeSource: HazardSource = {
     {
       id: OLD_EARTHQUAKES,
       title: 'Catálogo sísmico de 1471 a 1959',
-      layers: ['plate-coupling'],
-      markers: ['plate-coupling'],
+      layers: ['past-earthquakes', 'plate-coupling'],
+      markers: ['past-earthquakes', 'plate-coupling'],
     },
     {
-      id: GREAT_EARTHQUAKES,
-      title: 'Sismos grandes desde 1960',
-      layers: ['plate-coupling'],
-      markers: ['plate-coupling'],
+      id: INSTRUMENTAL_EARTHQUAKES,
+      title: 'Catálogo sísmico desde 1960',
+      layers: ['past-earthquakes', 'plate-coupling'],
+      markers: ['past-earthquakes', 'plate-coupling'],
+      shown: readInstrumentalEarthquakes,
     },
     {
       id: SEISMIC_DISTRICTS.id,
       title: 'Susceptibilidad a sismos y tsunami por distrito',
       layers: ['earthquake-districts', 'tsunami'],
     },
-    { id: HISTORIC, title: 'Sismos históricos hasta 2023', layers: ['past-earthquakes'] },
-    { id: REPORTED, title: 'Sismos reportados este año', layers: ['recent-earthquakes'] },
+    {
+      id: REPORTED_EARTHQUAKES,
+      title: 'Sismos reportados este año',
+      layers: ['recent-earthquakes', 'plate-coupling'],
+      markers: ['recent-earthquakes', 'past-earthquakes', 'plate-coupling'],
+      shown: readReportedEarthquakes,
+    },
   ],
   marksGaps: false,
   readZones: readShaking,

@@ -1,4 +1,4 @@
-import { formatCount, formatDate, formatDecimal, formatDistance } from './format.ts'
+import { formatCount, formatDate, formatDecimal, formatDistance, joinNames } from './format.ts'
 import { levelLabel, SCALES, type BaseLevel, type HazardLevel } from './hazard-levels.ts'
 import {
   isCountedZone,
@@ -13,8 +13,14 @@ import {
   type NEARBY_LAYERS,
   type ZonedLayerId,
 } from './layers.ts'
-import { formatPercent, mainLevel, unmarkedShare, type LevelSummary } from './level-summary.ts'
-import type { PlaceLayer } from './places.ts'
+import {
+  formatPercent,
+  isMostlyMissing,
+  mainLevel,
+  unmarkedWithData,
+  type LevelSummary,
+} from './level-summary.ts'
+import type { LatestCount, MissingData, PlaceLayer } from './places.ts'
 import {
   isTouched,
   MARKER_SEARCH,
@@ -56,9 +62,12 @@ const BLOCK_DAMAGE: Record<HazardLevel, string> = {
 }
 
 const LEVEL_BODIES: Record<Exclude<ZonedLayerId, 'building-damage'>, string> = {
-  flood: 'Qué tan propenso es este terreno a inundarse por un río. No dice cuándo va a pasar.',
-  landslide: 'Qué tan propenso es este terreno a deslizarse. No dice cuándo va a pasar.',
-  earthquake: 'Es lo más fuerte que IGP espera aquí, en promedio, una vez cada 500 años.',
+  flood:
+    'Qué tan propenso es este terreno a inundarse por un río. Es un nivel de la zona, no una revisión de tu casa, y no dice cuándo va a pasar.',
+  landslide:
+    'Qué tan propenso es este terreno a deslizarse. Es un nivel de la zona, no una revisión de tu casa, y no dice cuándo va a pasar.',
+  earthquake:
+    'IGP calcula que una sacudida así, o más fuerte, ocurre aquí en promedio una vez cada 500 años. Puede pasar en cualquier momento.',
   'plate-coupling':
     'Es qué tan trabadas están las placas en esta parte del mar, según IGP. Donde se acumula más energía puede haber un sismo grande, pero nadie sabe cuándo.',
   'earthquake-districts':
@@ -66,8 +75,8 @@ const LEVEL_BODIES: Record<Exclude<ZonedLayerId, 'building-damage'>, string> = {
   tsunami:
     'Es el nivel de todo el distrito según CENEPRED. No dice hasta qué calle llega el agua: busca el mapa de evacuación de tu municipalidad.',
   volcano: 'Qué tan expuesto está este lugar si el volcán entra en erupción, según INGEMMET.',
-  cold: 'Promedio de días al año con temperaturas de 0 °C o menos, según SENAMHI.',
-  rain: 'Cuánta lluvia cae en un año promedio, según SENAMHI. No es un pronóstico.',
+  cold: 'Promedio de días al año con temperaturas de 0 °C o menos, entre 1970 y 2010, según SENAMHI.',
+  rain: 'Cuánta lluvia cae en un año promedio, según SENAMHI. No es un pronóstico ni la lluvia de este año.',
 }
 
 const DAMAGE_NOTE =
@@ -78,8 +87,20 @@ export const legendNote = (layer: LayerId) => {
   return isZoned(layer) ? LEVEL_BODIES[layer] : null
 }
 
-export const levelNote = (layer: ZonedLayerId, level: HazardLevel) =>
-  layer === 'building-damage' ? `La casa típica ${BLOCK_DAMAGE[level]}.` : null
+const TSUNAMI_NOTES: Partial<Record<HazardLevel, string>> = {
+  3: 'Está junto a distritos de nivel muy alto, pero no tiene mapa de inundación ni registros de tsunamis. No te confíes: falta el estudio detallado.',
+  4: 'La Marina tiene un mapa de inundación del distrito, o hay registros de tsunamis.',
+}
+
+export const levelNote = (layer: ZonedLayerId, level: HazardLevel) => {
+  if (layer === 'building-damage') return `La casa típica ${BLOCK_DAMAGE[level]}.`
+  return layer === 'tsunami' ? (TSUNAMI_NOTES[level] ?? null) : null
+}
+
+export const unmarkedNote = (layer: ZonedLayerId) =>
+  layer === 'plate-coupling'
+    ? 'IGP no pintó esta parte del mar, o no tenemos el mapa completo, como frente a Piura y Tumbes. No significa que no haya peligro.'
+    : `${SCALES[layer].unmarked}. No significa que no haya peligro.`
 
 const UNMARKED_COPY: Record<ZonedLayerId, Copy> = {
   flood: {
@@ -111,8 +132,8 @@ const UNMARKED_COPY: Record<ZonedLayerId, Copy> = {
     body: 'CENEPRED solo le puso nivel a distritos de la costa. Si estás junto al mar y sientes un sismo fuerte, aléjate de la playa.',
   },
   volcano: {
-    title: 'Fuera de los mapas volcánicos',
-    body: 'Solo tenemos mapas de peligro del Ubinas, Sabancaya, Misti y Ticsani.',
+    title: 'Fuera de las zonas que mostramos',
+    body: 'Mostramos las zonas principales del Ubinas, Sabancaya, Misti y Ticsani. No mostramos la caída de ceniza, que puede llegar mucho más lejos, ni todos los flujos de lodo. Estar fuera no significa que no haya peligro.',
   },
   cold: {
     title: 'Menos de 5 días de helada al año',
@@ -147,11 +168,11 @@ export const readNumber = (details: Details, key: string) => Number(details[key]
 
 const sentences = (...parts: (string | null | false)[]) => parts.filter(Boolean).join(' ')
 
-const describeYears = (years: string | null) => {
-  if (!years) return 'Reportado por ANA.'
-  const [first, last] = years.split('-')
-  return last ? `ANA lo reportó de ${first} a ${last}.` : `ANA lo reportó en ${first}.`
-}
+export const readYears = (details: Details): readonly string[] =>
+  readText(details, 'years')?.split(',') ?? []
+
+const describeYears = (years: readonly string[]) =>
+  years.length > 0 ? `ANA lo reportó en ${joinNames(years)}.` : 'Reportado por ANA.'
 
 const prefixed = (prefix: string, value: string | null) => value && `${prefix} ${value}.`
 
@@ -160,9 +181,14 @@ type MarkerCopy = (marker: NearbyMarker) => Copy
 const withDistance = (title: string, marker: NearbyMarker) =>
   isTouched(marker) ? title : `${title} a ${formatDistance(marker.distance)}`
 
+const ONLY_YEAR = /^\d{4}$/
+
+const describeDay = (date: string) =>
+  ONLY_YEAR.test(date) ? `Ocurrió en ${date}.` : `Ocurrió el ${formatDate(date)}.`
+
 const describeEarthquake: MarkerCopy = (marker) => {
   const title = `Sismo de magnitud ${formatDecimal(readNumber(marker.details, 'magnitude'))}`
-  const body = `Ocurrió el ${formatDate(String(marker.details.occurredAt))}.`
+  const body = describeDay(String(marker.details.occurredAt))
   if (isTouched(marker)) return { title, body }
   return {
     title: `${title} a ${formatDistance(marker.distance)}`,
@@ -171,7 +197,7 @@ const describeEarthquake: MarkerCopy = (marker) => {
 }
 
 const DAMAGE: Record<BaseLevel, string> = {
-  1: 'Suele causar daños muy leves o ninguno.',
+  1: 'Una sacudida así suele causar daños muy leves o ninguno, pero puede haber una más fuerte.',
   2: 'Puede causar daños leves.',
   3: 'Puede causar daños en muchas casas, sobre todo en las mal construidas.',
   4: 'Puede causar daños graves, sobre todo en casas mal construidas.',
@@ -179,27 +205,13 @@ const DAMAGE: Record<BaseLevel, string> = {
 
 const describeGreatEarthquake: MarkerCopy = (marker) => {
   const { details } = marker
-  const date = readText(details, 'occurredAt')
   return {
     title: withDistance(`Sismo de ${readNumber(details, 'year')}`, marker),
     body: sentences(
-      date && `Ocurrió el ${formatDate(date)}.`,
+      describeDay(readText(details, 'occurredAt') ?? String(readNumber(details, 'year'))),
       `IGP le da magnitud ${formatDecimal(readNumber(details, 'magnitude'))}.`,
     ),
   }
-}
-
-export const SOIL_NAMES: Record<SoilKind, string> = {
-  rock: 'roca',
-  firm: 'suelo firme',
-  medium: 'suelo intermedio',
-  soft: 'suelo blando',
-  unstable: 'suelo muy delicado',
-  slope: 'una ladera',
-  debris: 'zona de huaicos',
-  floodable: 'zona inundable',
-  amplified: 'suelo que la aumenta',
-  fill: 'relleno',
 }
 
 const SOIL_BODIES: Record<SoilKind, string> = {
@@ -216,16 +228,19 @@ const SOIL_BODIES: Record<SoilKind, string> = {
   fill: 'El terreno es relleno, como escombros o canteras tapadas. Aquí el sismo se siente mucho más fuerte.',
 }
 
+const FIRM_SOIL_NOTE = 'El nivel de arriba ya es para un suelo firme como este.'
+const OTHER_SOIL_NOTE = 'El nivel de arriba es para suelo firme y no cuenta tu tipo de suelo.'
+
 const levelTitle = (layer: ZonedLayerId, level: HazardLevel) =>
   LEVEL_TITLES[layer](levelLabel(layer, level), level)
 
 export const describeSoil = ({ kind, producer, year }: SoilAnswer): Copy => ({
   title: 'El suelo de aquí',
-  body: `${SOIL_BODIES[kind]} Estudio de ${producer}, ${year}.`,
+  body: `${SOIL_BODIES[kind]} ${kind === 'firm' ? FIRM_SOIL_NOTE : OTHER_SOIL_NOTE} Estudio de ${producer}, ${year}.`,
 })
 
-const describeShaking = (level: HazardLevel, soil: SoilAnswer | null): Copy => ({
-  title: sentences(levelTitle('earthquake', level), soil && `en ${SOIL_NAMES[soil.kind]}`),
+const describeShaking = (level: HazardLevel): Copy => ({
+  title: levelTitle('earthquake', level),
   body: sentences(LEVEL_BODIES.earthquake, level !== 5 && DAMAGE[level]),
 })
 
@@ -238,14 +253,14 @@ const describeVolcano =
   (activity: string): MarkerCopy =>
   (marker) => ({
     title: withDistance(`Volcán ${readText(marker.details, 'name') ?? ''}`, marker),
-    body: `${activity}. Mide ${formatCount(readNumber(marker.details, 'altitude'))} metros de altura.`,
+    body: `${activity} Mide ${formatCount(readNumber(marker.details, 'altitude'))} metros de altura.`,
   })
 
 const describeRiverPoint: MarkerCopy = (marker) => ({
   title: withDistance('Punto crítico', marker),
   body: sentences(
     prefixed('Río o quebrada:', readText(marker.details, 'river')),
-    describeYears(readText(marker.details, 'years')),
+    describeYears(readYears(marker.details)),
   ),
 })
 
@@ -265,10 +280,8 @@ const describeFault: MarkerCopy = (marker) => ({
 const describeStation: MarkerCopy = (marker) => ({
   title: withDistance(`Estación ${readText(marker.details, 'name') ?? ''}`, marker),
   body: sentences(
-    `${formatDecimal(readNumber(marker.details, 'today'))} mm en el día y ${formatDecimal(readNumber(marker.details, 'recent'))} mm acumulados.`,
-    marker.details.alert === true
-      ? 'Está por encima del límite de SENAMHI.'
-      : 'Está por debajo del límite de SENAMHI.',
+    `${formatDecimal(readNumber(marker.details, 'lastHour'))} mm en la última hora y ${formatDecimal(readNumber(marker.details, 'accumulated'))} mm acumulados.`,
+    marker.details.alert === true && 'SENAMHI la marca en alerta.',
   ),
 })
 
@@ -281,8 +294,10 @@ const MARKER_COPY: Record<MarkedLayerId, MarkerCopy> = {
   'recent-earthquakes': describeEarthquake,
   'past-earthquakes': describeEarthquake,
   fault: describeFault,
-  'active-volcanoes': describeVolcano('Está activo'),
-  'potential-volcanoes': describeVolcano('Es potencialmente activo'),
+  'active-volcanoes': describeVolcano(
+    'Es un volcán activo: hizo erupción en los últimos 11,700 años, según INGEMMET. Puede estar en erupción ahora: revisa cómo está en la página de IGP.',
+  ),
+  'potential-volcanoes': describeVolcano('INGEMMET lo considera potencialmente activo.'),
   'rain-stations': describeStation,
 }
 
@@ -303,7 +318,7 @@ const NOTHING_NEAR: Record<MarkerLayerId, Copy> = {
   },
   'past-earthquakes': {
     title: 'Sin sismos históricos cerca',
-    body: 'INGEMMET no registra sismos hasta 2023 a',
+    body: 'IGP no registra sismos de años anteriores a',
   },
   fault: { title: 'Sin fallas cerca', body: 'INGEMMET no registra fallas a' },
   'active-volcanoes': { title: 'Sin volcanes activos cerca', body: 'No hay volcanes activos a' },
@@ -326,14 +341,17 @@ const describeMarker = (layer: MarkerLayerId, nearest: NearbyMarker | null): Cop
 const replacesZone = ({ layer }: NearbyMarker) => layer === 'plate-coupling'
 
 export const describeLayer = (layer: LayerId, answer: LayerAnswer): Copy => {
-  const { zone, nearest, touched, soil } = answer
+  const { zone, nearest, touched } = answer
   if (!isZoned(layer)) return describeMarker(layer, nearest)
   const [marker] = touched
   if (marker && replacesZone(marker)) return describeNearby(marker)
   if (zone?.kind === 'level') {
-    if (layer === 'earthquake') return describeShaking(zone.level, soil)
+    if (layer === 'earthquake') return describeShaking(zone.level)
     if (layer === 'building-damage') return describeDamage(zone.level)
-    return { title: levelTitle(layer, zone.level), body: LEVEL_BODIES[layer] }
+    return {
+      title: levelTitle(layer, zone.level),
+      body: sentences(levelNote(layer, zone.level), LEVEL_BODIES[layer]),
+    }
   }
   if (zone?.kind === 'no-data')
     return { title: NO_DATA_COPY[layer] ?? 'Sin datos', body: NO_DATA_BODY }
@@ -419,14 +437,20 @@ export const nearbyStat = (
 
 const COUNT_NOUNS: Record<MarkerLayerId | CountedZoneId, readonly [one: string, many: string]> = {
   tsunami: ['distrito con nivel de tsunami', 'distritos con nivel de tsunami'],
-  'plate-coupling': ['sismo grande', 'sismos grandes'],
+  'plate-coupling': [
+    'sismo de magnitud 7 o más con epicentro aquí',
+    'sismos de magnitud 7 o más con epicentro aquí',
+  ],
   'river-points': ['punto crítico de ríos', 'puntos críticos de ríos'],
   'landslide-records': ['caso registrado', 'casos registrados'],
-  'recent-earthquakes': ['sismo este año', 'sismos este año'],
-  'past-earthquakes': ['sismo histórico', 'sismos históricos'],
+  'recent-earthquakes': ['sismo este año con epicentro aquí', 'sismos este año con epicentro aquí'],
+  'past-earthquakes': [
+    'sismo histórico con epicentro aquí',
+    'sismos históricos con epicentro aquí',
+  ],
   fault: ['tramo de falla', 'tramos de falla'],
-  'active-volcanoes': ['volcán activo', 'volcanes activos'],
-  'potential-volcanoes': ['volcán potencial', 'volcanes potenciales'],
+  'active-volcanoes': ['volcán activo aquí', 'volcanes activos aquí'],
+  'potential-volcanoes': ['volcán potencial aquí', 'volcanes potenciales aquí'],
   'rain-stations': ['estación de lluvia', 'estaciones de lluvia'],
 }
 
@@ -446,27 +470,40 @@ const shareUnit = (layer: ZonedLayerId) =>
 const shareTitle = (layer: ZonedLayerId, level: HazardLevel) =>
   inSentence(layer === 'building-damage' ? levelText(layer, level) : levelTitle(layer, level))
 
-export const placeShare = (layer: ZonedLayerId, summary: LevelSummary): Stat => {
-  const level = mainLevel(summary)
-  const share = level ? (summary[level - 1] ?? 0) : unmarkedShare(summary)
+export const placeShare = (layer: ZonedLayerId, summary: LevelSummary, missing = 0): Stat => {
+  if (isMostlyMissing(summary, missing))
+    return { value: formatPercent(missing), label: `${shareUnit(layer)}: sin datos` }
+  const level = mainLevel(summary, missing)
+  const share = level ? (summary[level - 1] ?? 0) : unmarkedWithData(summary, missing)
   const title = level ? shareTitle(layer, level) : inSentence(SCALES[layer].unmarked)
   return { value: formatPercent(share), label: `${shareUnit(layer)}: ${title}` }
 }
 
-const levelsStatus = (layer: ZonedLayerId, levels: PlaceLayer['levels']): LayerStatus => {
+const levelsStatus = (
+  layer: ZonedLayerId,
+  levels: PlaceLayer['levels'],
+  missing = 0,
+): LayerStatus => {
   if (levels === null) return { text: 'Sin datos', level: null }
-  const level = levels ? mainLevel(levels) : null
+  if (levels && isMostlyMissing(levels, missing))
+    return { text: 'Sin datos en gran parte', level: null }
+  const level = levels ? mainLevel(levels, missing) : null
   return {
     text: level ? `Sobre todo ${inSentence(levelText(layer, level))}` : SCALES[layer].unmarked,
     level,
   }
 }
 
-export const placeStatus = (layer: LayerId, { levels, level, count }: PlaceLayer): LayerStatus => {
+export const placeStatus = (
+  layer: LayerId,
+  { levels, level, count, missing }: PlaceLayer,
+): LayerStatus => {
   if (isMarkerLayer(layer)) return { text: countMarkers(layer, count ?? 0), level: null }
   if (isCountedZone(layer) && count !== undefined)
     return { text: countMarkers(layer, count), level: null }
-  return level ? { text: levelText(layer, level), level } : levelsStatus(layer, levels)
+  return level
+    ? { text: levelText(layer, level), level }
+    : levelsStatus(layer, levels, missing?.share)
 }
 
 const UNMARKED_PLACE: Copy = {
@@ -474,13 +511,51 @@ const UNMARKED_PLACE: Copy = {
   body: 'CISMID-UNI solo evaluó Lima y Callao. Que falte el dato no significa que sea seguro.',
 }
 
+const FAR_EARTHQUAKES =
+  'Eso no significa que aquí no haya sismos fuertes. Muchos empiezan en el mar o en un lugar vecino y se sienten igual.'
+const NO_RECORDS = 'Que no haya registros no significa que no haya peligro.'
+
+const NONE_HERE: Record<keyof typeof COUNT_NOUNS, string> = {
+  tsunami: 'CENEPRED solo le puso nivel a distritos de la costa.',
+  'plate-coupling': FAR_EARTHQUAKES,
+  'river-points': NO_RECORDS,
+  'landslide-records': NO_RECORDS,
+  'recent-earthquakes': FAR_EARTHQUAKES,
+  'past-earthquakes': FAR_EARTHQUAKES,
+  fault: NO_RECORDS,
+  'active-volcanoes':
+    'Los volcanes activos del Perú están en el sur: en Arequipa, Moquegua y Tacna.',
+  'potential-volcanoes': 'Los que mostramos están en el sur: en Arequipa, Ayacucho y Tacna.',
+  'rain-stations': NO_RECORDS,
+}
+
+const onTheMap = (count: number) => (count === 1 ? 'Está en el mapa.' : 'Están en el mapa.')
+
+export const describeLatest = (layer: MarkerLayerId, { year, count }: LatestCount) =>
+  `${countMarkers(layer, count)} en ${year}`
+
+const describeCount = (layer: keyof typeof COUNT_NOUNS, { count = 0, latest }: PlaceLayer) => {
+  if (count === 0) return NONE_HERE[layer]
+  if (!latest) return onTheMap(count)
+  const listed =
+    latest.count > 0
+      ? `En su lista de ${latest.year} hay ${formatCount(latest.count)}.`
+      : `En su lista de ${latest.year} no hay ninguno, pero eso no significa que ya esté resuelto.`
+  return `Contamos todo lo que ANA reportó desde 2016. ${listed}`
+}
+
+const MISSING_NAMES: Partial<Record<LayerId, string>> = {
+  flood: 'de inundación',
+  landslide: 'de deslizamientos',
+}
+
+export const describeMissing = (layer: LayerId, { districts, total }: MissingData) =>
+  `${formatCount(districts)} de ${formatCount(total)} distritos no ${districts === 1 ? 'tiene' : 'tienen'} datos ${MISSING_NAMES[layer] ?? ''}. Que falte el dato no significa que sean seguros.`
+
 export const describePlace = (layer: LayerId, summary: PlaceLayer): Copy | null => {
   const { level, count } = summary
-  if (count !== undefined)
-    return {
-      title: placeStatus(layer, summary).text,
-      body: count > 0 ? 'Los ves marcados en el mapa.' : '',
-    }
+  if (count !== undefined && (isMarkerLayer(layer) || isCountedZone(layer)))
+    return { title: placeStatus(layer, summary).text, body: describeCount(layer, summary) }
   if (layer === 'building-damage' && !summary.levels) return UNMARKED_PLACE
   if (!isDistrictLayer(layer) || summary.levels) return null
   return describeLayer(layer, {

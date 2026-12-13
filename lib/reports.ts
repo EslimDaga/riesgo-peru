@@ -97,6 +97,13 @@ export const DISTRICT_LEVELS_REPORT: Report = {
   year: 2025,
 }
 
+export const COUPLING_REPORT: Report = {
+  id: 388,
+  title: 'Escenario de sismo y tsunami en el borde occidental de la región central del Perú',
+  author: 'IGP',
+  year: 2014,
+}
+
 const LIMA_PREFIXES = ['1501', '07']
 
 export const isInLima = (code: string) => LIMA_PREFIXES.some((prefix) => code.startsWith(prefix))
@@ -105,6 +112,7 @@ const damageReport = (code: string) => DAMAGE_REPORTS[code] ?? CITY_DAMAGE_REPOR
 
 const reportsOf = (layer: LayerId, study: string, hasLimaSoil: boolean): readonly Report[] => {
   if (layer === 'building-damage') return [damageReport(study)]
+  if (layer === 'plate-coupling') return [COUPLING_REPORT]
   if (layer === 'earthquake')
     return hasLimaSoil ? [SHAKING_REPORT, LIMA_SOIL_REPORT] : [SHAKING_REPORT]
   return layer === 'tsunami' || layer === 'earthquake-districts' ? [DISTRICT_LEVELS_REPORT] : []

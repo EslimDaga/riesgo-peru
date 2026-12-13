@@ -39,7 +39,7 @@ describe('recent searches', () => {
 
 describe('suggestionReason', () => {
   it.each([
-    ['flood', { levels: [2.6, 0, 34.8, 0] }, '35 % de su área en nivel alto o muy alto'],
+    ['flood', { levels: [2.6, 0, 34.8, 0] }, '35 % de su área en nivel alto'],
     ['river-points', { count: 119 }, '119 puntos críticos de ríos'],
     ['earthquake', { levels: [0, 0, 0, 100] }, 'Sacudida severa'],
     ['tsunami', { level: 4 }, 'Nivel muy alto de tsunami'],

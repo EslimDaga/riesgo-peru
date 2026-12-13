@@ -15,6 +15,7 @@ import { PLACES_PATH, PROFILES_DIR } from '../lib/paths.ts'
 import { boundingBox, outerPoints, type AreaGeometry } from '../normalize/geometry.ts'
 import {
   isMissingUnder,
+  missingUnder,
   sumLevelCounts,
   summarizeLevels,
   sumUnder,
@@ -28,9 +29,14 @@ export type AreaCounts = {
   gaps: ReadonlySet<string>
 }
 
+export type LayerMarkers = {
+  counts: ReadonlyMap<string, number>
+  latest: { year: number; counts: ReadonlyMap<string, number> } | null
+}
+
 export type AllCounts = {
   areas: ReadonlyMap<HazardId, AreaCounts>
-  markers: ReadonlyMap<MarkedLayerId, ReadonlyMap<string, number>>
+  markers: ReadonlyMap<MarkedLayerId, LayerMarkers>
   districts: DistrictLevels
   blocks: ReadonlyMap<string, readonly number[]>
 }
@@ -45,11 +51,19 @@ const roundedBox = (geometry: AreaGeometry): Place['box'] => {
   return [round(west), round(south), round(east), round(north)]
 }
 
-const summarizeZones = (code: string, { levels, gaps }: AreaCounts): PlaceLayer => ({
-  levels: isMissingUnder(levels.keys(), gaps, code)
-    ? null
-    : summarizeLevels(sumLevelCounts(levels, code)),
-})
+const summarizeZones = (code: string, { levels, gaps }: AreaCounts): PlaceLayer => {
+  if (isMissingUnder(levels.keys(), gaps, code)) return { levels: null }
+  const missing = missingUnder(levels, gaps, code)
+  return { levels: summarizeLevels(sumLevelCounts(levels, code)), ...(missing && { missing }) }
+}
+
+const summarizeMarkers = (code: string, markers: LayerMarkers | undefined): PlaceLayer => {
+  if (!markers) return { count: 0 }
+  const { counts, latest } = markers
+  const count = sumUnder(counts, code)
+  if (!latest || count === 0) return { count }
+  return { count, latest: { year: latest.year, count: sumUnder(latest.counts, code) } }
+}
 
 const summarizeRegion = (
   layer: DistrictLayerId,
@@ -85,7 +99,7 @@ const summarizeLayer = (layer: LayerId, code: string, counts: AllCounts): PlaceL
   if (layer === 'building-damage') return summarizeBlocks(code, counts.blocks)
   if (isDistrictLayer(layer)) return summarizeDistrictLayer(layer, code, counts.districts)
   if (isMarkerLayer(layer) || layer === 'plate-coupling')
-    return { count: sumUnder(counts.markers.get(layer) ?? new Map(), code) }
+    return summarizeMarkers(code, counts.markers.get(layer))
   const areas = counts.areas.get(layer)
   if (!areas) throw new Error(`Layer ${layer} was not built`)
   return summarizeZones(code, areas)

@@ -75,7 +75,7 @@ export const useShareImage = (customFrame: SnapshotFrame | null) => {
           height: MAP_FRAME.height,
         })
         const source = describeSource(manifest, layer)
-        const blob = await composeShareImage(theme, snapshot.image, snapshot.pin, {
+        const blob = await composeShareImage(theme, snapshot, {
           ...subject.content,
           source,
         })

@@ -114,19 +114,18 @@ const FEATURED_MAPS = [
 ] as const
 
 const MENU_MAPS = [
-  ['Puntos críticos de ríos', '¿Qué ríos pueden desbordarse cerca de ti?'],
+  ['Puntos críticos de ríos', '¿Qué tramos de río son críticos cerca de ti?'],
   ['Huaicos y derrumbes', '¿Dónde ya hubo huaicos y derrumbes?'],
   ['Sismos de este año', '¿Dónde ha temblado este año?'],
   ['Energía en el mar', '¿Dónde se acumula energía en el mar?'],
   ['Sismos históricos', '¿Dónde hubo sismos en el pasado?'],
   ['Sismos por distrito', '¿Qué tan propenso es tu distrito a los sismos?'],
   ['Fallas geológicas', '¿Hay una falla geológica cerca de ti?'],
-  ['Peligro volcánico', '¿Hasta dónde llegaría una erupción?'],
-  ['Volcanes activos', '¿Qué volcanes están activos?'],
+  ['Peligro volcánico', '¿Qué zonas están más expuestas a una erupción?'],
+  ['Volcanes activos', '¿Qué volcanes del Perú son activos?'],
   ['Volcanes potenciales', '¿Qué volcanes podrían activarse?'],
   ['Heladas', '¿Cuántos días de helada tiene tu zona?'],
   ['Lluvia anual', '¿Cuánto llueve en tu zona?'],
-  ['Estaciones de lluvia', '¿Cuánto llovió hoy cerca de ti?'],
 ] as const
 
 const layerMenu = (page: Page) => page.getByRole('dialog', { name: 'Todos los mapas' })
@@ -152,7 +151,7 @@ test('switches between every map without errors', async ({ page }) => {
     await expect(page.getByRole('heading', { name: title })).toBeVisible()
     await page.waitForLoadState('networkidle')
   }
-  await expect(page).toHaveURL(/layer=rain-stations/)
+  await expect(page).toHaveURL(/layer=rain/)
   expect(errors).toEqual([])
 })
 
@@ -220,10 +219,8 @@ test('names a point on hover and opens it with a click', async ({ page, isMobile
 
 test('says how firm the soil is in a studied city', async ({ page }) => {
   await page.goto('/?layer=earthquake&point=-12.0455,-76.9250')
-  await expect(
-    page.getByRole('heading', { name: 'Sacudida severa en suelo intermedio' }),
-  ).toBeVisible()
-  await expect(page.getByText(/Estudio de CISMID-UNI, 2025/)).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Sacudida severa' })).toBeVisible()
+  await expect(page.getByText(/dureza media.*Estudio de CISMID-UNI, 2025/)).toBeVisible()
 })
 
 test('shows the damage of a block with the report that proves it', async ({ page }) => {
@@ -241,7 +238,7 @@ test('shows the damage of a block with the report that proves it', async ({ page
 test('opens old links that name the hazard', async ({ page }) => {
   await page.goto('/?hazard=volcano&layers=zones')
   await expect(
-    page.getByRole('heading', { name: '¿Hasta dónde llegaría una erupción?' }),
+    page.getByRole('heading', { name: '¿Qué zonas están más expuestas a una erupción?' }),
   ).toBeVisible()
 })
 
@@ -320,6 +317,26 @@ test('respects reduced motion', async ({ page }) => {
   await search(page).fill('tinguina')
   await page.getByRole('option', { name: /La Tinguiña/ }).click()
   await expect(page).toHaveURL(/map=-14\.\d+,-75\.\d+,1[0-9.]+.*place=\d{6}/)
+})
+
+test('keeps the credits of the map in view', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('.mapboxgl-ctrl-logo:visible')).toBeInViewport({ ratio: 1 })
+  const credits = page.getByRole('group', { name: 'Créditos del mapa' })
+  for (const name of ['© Mapbox', '© OpenStreetMap', 'Mejorar este mapa'])
+    await expect(credits.getByRole('link', { name })).toBeInViewport({ ratio: 1 })
+})
+
+test('separates the districts without data from the safe ones', async ({ page }) => {
+  await page.goto('/?place=22')
+  await expect(page.getByText(/15 de 78 distritos no tienen datos de inundación/)).toBeVisible()
+})
+
+test('hides the rain stations, which are not updated every hour', async ({ page }) => {
+  await page.goto('/?layer=rain-stations')
+  await expect(page.getByRole('heading', { name: '¿Tu barrio se puede inundar?' })).toBeVisible()
+  await openLayerMenu(page)
+  await expect(layerMenu(page).getByRole('button', { name: 'Estaciones de lluvia' })).toHaveCount(0)
 })
 
 test('explains the map in a dialog with its sources', async ({ page }) => {

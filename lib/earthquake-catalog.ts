@@ -1,0 +1,2 @@
+export const PAST_EARTHQUAKES_FROM = 1471
+export const CATALOG_COMPLETE_UNTIL = 2025

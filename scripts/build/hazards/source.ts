@@ -28,6 +28,7 @@ export type Marker = {
   properties: Details
   details?: Details
   firstZoom?: number
+  year?: number
 }
 
 export type HazardInput = {
@@ -35,6 +36,7 @@ export type HazardInput = {
   title: string
   layers: readonly LayerId[]
   markers?: readonly MarkedLayerId[]
+  shown?: () => AsyncIterable<unknown>
 }
 
 export type MarkerSource = {

@@ -7,19 +7,14 @@ import { NAV_FORWARD } from '@/components/page-transition'
 import { SourceLinks } from '@/components/panel/evidence'
 import { Modal } from '@/components/ui/modal'
 import { formatLimaTime } from '@/lib/format'
-import { levelLabel, levelsOf, SCALES } from '@/lib/hazard-levels'
-import { legendNote, levelNote } from '@/lib/layer-copy'
+import { levelLabel, levelsOf } from '@/lib/hazard-levels'
+import { legendNote, levelNote, unmarkedNote } from '@/lib/layer-copy'
 import { isZoned, LAYERS, type ZonedLayerId } from '@/lib/layers'
 import { sourcesOf } from '@/lib/manifest-sources'
 import { useMapStore } from '@/lib/map-store'
 import { keysOf, SOIL_KEYS, Swatch, type Key } from './legend'
 import { LevelMeter } from './level-meter'
-
-const CREDITS = [
-  { label: '© Mapbox', href: 'https://www.mapbox.com/about/maps/' },
-  { label: '© OpenStreetMap', href: 'https://www.openstreetmap.org/copyright' },
-  { label: 'Mejorar este mapa', href: 'https://www.mapbox.com/map-feedback/' },
-]
+import { MAP_CREDITS } from './map/map-credits'
 
 type GuideRowProps = { mark: ReactNode; label: string; detail?: string | null }
 
@@ -62,7 +57,7 @@ const LevelRows = ({ layer }: { layer: ZonedLayerId }) => (
     <GuideRow
       mark={<span className="h-3.5 w-5 rounded-[3px] border border-dashed border-input" />}
       label="Sin color"
-      detail={`${SCALES[layer].unmarked}. No significa que no haya peligro.`}
+      detail={unmarkedNote(layer)}
     />
   </>
 )
@@ -109,7 +104,7 @@ export const LegendDialog = () => {
         </Link>
         <p className="mt-2 border-t pt-3.5 text-[13px] text-pretty text-muted-foreground">
           Mapa base:{' '}
-          {CREDITS.map(({ label, href }) => (
+          {MAP_CREDITS.map(({ label, href }) => (
             <a
               key={href}
               href={href}

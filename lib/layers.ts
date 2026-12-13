@@ -1,3 +1,4 @@
+import { PAST_EARTHQUAKES_FROM } from './earthquake-catalog.ts'
 import { ARCHIVE_OF, type HazardId, type ZonedHazardId } from './hazards.ts'
 
 export const LAYER_IDS = [
@@ -22,6 +23,10 @@ export const LAYER_IDS = [
 ] as const
 
 export type LayerId = (typeof LAYER_IDS)[number]
+
+const HIDDEN_LAYER_IDS: readonly LayerId[] = ['rain-stations']
+
+export const VISIBLE_LAYER_IDS = LAYER_IDS.filter((id) => !HIDDEN_LAYER_IDS.includes(id))
 
 export const FEATURED_LAYER_IDS = [
   'flood',
@@ -82,7 +87,7 @@ export const LAYERS: Record<LayerId, LayerInfo> = {
     hazard: 'flood',
     label: 'Puntos críticos de ríos',
     title: 'Puntos críticos de ríos',
-    question: '¿Qué ríos pueden desbordarse cerca de ti?',
+    question: '¿Qué tramos de río son críticos cerca de ti?',
   },
   'landslide-records': {
     hazard: 'landslide',
@@ -105,7 +110,7 @@ export const LAYERS: Record<LayerId, LayerInfo> = {
   'past-earthquakes': {
     hazard: 'earthquake',
     label: 'Sismos históricos',
-    title: 'Sismos hasta 2023, según su magnitud',
+    title: `Sismos desde ${PAST_EARTHQUAKES_FROM} hasta el año pasado, según su magnitud`,
     question: '¿Dónde hubo sismos en el pasado?',
   },
   'earthquake-districts': {
@@ -124,13 +129,13 @@ export const LAYERS: Record<LayerId, LayerInfo> = {
     hazard: 'volcano',
     label: 'Peligro volcánico',
     title: 'Peligro por erupción',
-    question: '¿Hasta dónde llegaría una erupción?',
+    question: '¿Qué zonas están más expuestas a una erupción?',
   },
   'active-volcanoes': {
     hazard: 'volcano',
     label: 'Volcanes activos',
     title: 'Volcanes activos',
-    question: '¿Qué volcanes están activos?',
+    question: '¿Qué volcanes del Perú son activos?',
   },
   'potential-volcanoes': {
     hazard: 'volcano',
@@ -154,7 +159,7 @@ export const LAYERS: Record<LayerId, LayerInfo> = {
     hazard: 'rain',
     label: 'Estaciones de lluvia',
     title: 'Estaciones de lluvia',
-    question: '¿Cuánto llovió hoy cerca de ti?',
+    question: '¿Cuánto llovió en la última hora cerca de ti?',
   },
 }
 
@@ -171,7 +176,8 @@ export const ZONED_LAYER_IDS = [
   'rain',
 ] as const satisfies readonly ZonedLayerId[]
 
-export const isLayerId = (value: unknown): value is LayerId => LAYER_IDS.some((id) => id === value)
+export const isVisibleLayerId = (value: unknown): value is LayerId =>
+  VISIBLE_LAYER_IDS.some((id) => id === value)
 
 export const isZoned = (id: LayerId): id is ZonedLayerId =>
   ZONED_LAYER_IDS.some((zoned) => zoned === id)

@@ -6,7 +6,7 @@ import { CATALOG_PATH, MANIFEST_PATH } from '../lib/paths.ts'
 import { viewerUrl } from '../lib/source-link.ts'
 import { SEISMIC_DISTRICTS } from '../sources.ts'
 import { inputFile } from './cache.ts'
-import { readReportedEarthquakes } from './hazards/earthquake.ts'
+import { readReportedEarthquakes } from './hazards/earthquake-catalog.ts'
 import type { HazardInput } from './hazards/source.ts'
 
 const catalogSchema = z.object({
@@ -37,13 +37,25 @@ const readOrigin = async (id: string) => {
   return { producer: layer.producer, sourceUrl: viewerUrl(layer), count }
 }
 
+const countItems = async (items: AsyncIterable<unknown>) => (await Array.fromAsync(items)).length
+
 export const describeSource = async (
   hazard: HazardId,
-  { id, title, layers }: HazardInput,
+  { id, title, layers, shown }: HazardInput,
 ): Promise<DataSource> => {
   const { mtime } = await stat(inputFile(id))
   const retrievedAt = peruDate.format(mtime)
-  return { id, hazard, layers: [...layers], title, retrievedAt, ...(await readOrigin(id)) }
+  const origin = await readOrigin(id)
+  const total = shown && (await countItems(shown()))
+  return {
+    id,
+    hazard,
+    layers: [...layers],
+    title,
+    retrievedAt,
+    ...origin,
+    ...(total !== undefined && total !== origin.count && { shown: total }),
+  }
 }
 
 export const findLatestEarthquake = async (): Promise<Manifest['latestEarthquake']> => {

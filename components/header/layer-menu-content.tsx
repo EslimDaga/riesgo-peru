@@ -8,7 +8,7 @@ import { LayerIcon } from '@/components/layer-icon'
 import { NAV_FORWARD } from '@/components/page-transition'
 import { Icon } from '@/components/ui/icon'
 import { Slider } from '@/components/ui/slider'
-import { isFeatured, isZoned, LAYER_IDS, LAYERS, type LayerId } from '@/lib/layers'
+import { isFeatured, isZoned, LAYERS, VISIBLE_LAYER_IDS, type LayerId } from '@/lib/layers'
 import { useMapStore } from '@/lib/map-store'
 import { ShareButton } from './share-button'
 import { ThemeToggle } from './theme-toggle'
@@ -91,7 +91,7 @@ export const LayerMenuContent = ({ onClose }: { onClose: () => void }) => {
         </button>
       </div>
       <div className="mt-1 grid grid-cols-3 lg:mt-2 gap-x-1 gap-y-1 stagger min-[23rem]:grid-cols-4 lg:gap-y-2">
-        {LAYER_IDS.map((id) => (
+        {VISIBLE_LAYER_IDS.map((id) => (
           <LayerOption key={id} id={id} active={id === layer} onSelect={() => choose(id)} />
         ))}
       </div>

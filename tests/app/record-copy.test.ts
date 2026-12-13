@@ -42,19 +42,29 @@ describe('describeRecord', () => {
       river: 'Río Ica',
       homes: 1200,
       families: 1,
-      years: '2017-2020',
+      years: '2017,2020',
+      measures: 'Descolmatar el cauce.',
       link: 'https://example.com/a.pdf',
     })
     expect(title).toBe('Punto crítico: Río Ica')
-    expect(facts.map(({ label }) => label)).toEqual(['En riesgo', 'Años reportado'])
+    expect(facts.map(({ label }) => label)).toEqual([
+      'En riesgo',
+      'Qué propuso ANA en 2020',
+      'Años en que ANA lo reportó',
+    ])
     expect(facts[0]?.text).toMatch(/^1.?200 viviendas y 1 familia$/)
-    expect(facts[1]?.text).toBe('2017 a 2020')
+    expect(facts[1]?.text).toBe('Descolmatar el cauce. No sabemos si ya se hizo.')
+    expect(facts[2]?.text).toBe('2017 y 2020')
     expect([source, link?.label]).toEqual(['ANA', 'Ver la ficha de ANA'])
   })
 
   it('reuses the words of the map for an earthquake', () => {
     const { title, body, source } = record('plate-coupling', { year: 1746, magnitude: 8.8 })
-    expect([title, body, source]).toEqual(['Sismo de 1746', 'IGP le da magnitud 8.8.', 'IGP'])
+    expect([title, body, source]).toEqual([
+      'Sismo de 1746',
+      'Ocurrió en 1746. IGP le da magnitud 8.8.',
+      'IGP',
+    ])
   })
 })
 

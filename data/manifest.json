@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-13T00:24:53.044Z",
+  "updatedAt": "2026-12-13T22:31:34.519Z",
   "files": {
     "basemap": "peru-basemap.pmtiles",
     "boundaries": "boundaries.pmtiles",
@@ -64,11 +64,12 @@
       "layers": [
         "potential-volcanoes"
       ],
-      "title": "Volcanes potencialmente activos",
+      "title": "Otros volcanes del Perú",
       "producer": "INGEMMET",
       "sourceUrl": "https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_VOLCANES/MapServer/1",
       "retrievedAt": "2026-12-11",
-      "count": 391
+      "count": 391,
+      "shown": 6
     },
     {
       "id": "ingemmet-ubinas-hazard",
@@ -141,6 +142,42 @@
       "sourceUrl": "https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_VOLCANES/MapServer/32",
       "retrievedAt": "2026-12-11",
       "count": 1
+    },
+    {
+      "id": "ingemmet-ticsani-mudflow-low",
+      "hazard": "volcano",
+      "layers": [
+        "volcano"
+      ],
+      "title": "Peligro bajo por flujos de lodo del Ticsani",
+      "producer": "INGEMMET",
+      "sourceUrl": "https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_VOLCANES/MapServer/36",
+      "retrievedAt": "2026-12-13",
+      "count": 17
+    },
+    {
+      "id": "ingemmet-ticsani-mudflow-moderate",
+      "hazard": "volcano",
+      "layers": [
+        "volcano"
+      ],
+      "title": "Peligro moderado por flujos de lodo del Ticsani",
+      "producer": "INGEMMET",
+      "sourceUrl": "https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_VOLCANES/MapServer/35",
+      "retrievedAt": "2026-12-13",
+      "count": 41
+    },
+    {
+      "id": "ingemmet-ticsani-mudflow-high",
+      "hazard": "volcano",
+      "layers": [
+        "volcano"
+      ],
+      "title": "Peligro alto por flujos de lodo del Ticsani",
+      "producer": "INGEMMET",
+      "sourceUrl": "https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_VOLCANES/MapServer/34",
+      "retrievedAt": "2026-12-13",
+      "count": 17
     },
     {
       "id": "senamhi-annual-frost",
@@ -242,6 +279,7 @@
       "id": "igp-historic-earthquakes",
       "hazard": "earthquake",
       "layers": [
+        "past-earthquakes",
         "plate-coupling"
       ],
       "title": "Catálogo sísmico de 1471 a 1959",
@@ -251,16 +289,18 @@
       "count": 1102
     },
     {
-      "id": "igp-great-earthquakes",
+      "id": "igp-instrumental-earthquakes",
       "hazard": "earthquake",
       "layers": [
+        "past-earthquakes",
         "plate-coupling"
       ],
-      "title": "Sismos grandes desde 1960",
+      "title": "Catálogo sísmico desde 1960",
       "producer": "IGP",
       "sourceUrl": "https://ide.igp.gob.pe/geoserver/CTS_sismoinstrumental/wms?service=WMS&version=1.1.0&request=GetMap&layers=CTS_sismoinstrumental%3Acatalogo_instrumental&bbox=-81.4%2C-18.4%2C-68.6%2C0&width=530&height=760&srs=EPSG%3A4326&styles=&format=application%2Fopenlayers",
-      "retrievedAt": "2026-12-12",
-      "count": 39
+      "retrievedAt": "2026-12-13",
+      "count": 25104,
+      "shown": 25061
     },
     {
       "id": "cenepred-seismic-districts",
@@ -276,28 +316,18 @@
       "count": 1891
     },
     {
-      "id": "ingemmet-earthquakes",
-      "hazard": "earthquake",
-      "layers": [
-        "past-earthquakes"
-      ],
-      "title": "Sismos históricos hasta 2023",
-      "producer": "INGEMMET",
-      "sourceUrl": "https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_NEOTECTONICO/MapServer/5",
-      "retrievedAt": "2026-12-11",
-      "count": 24639
-    },
-    {
       "id": "igp-reported-earthquakes",
       "hazard": "earthquake",
       "layers": [
-        "recent-earthquakes"
+        "recent-earthquakes",
+        "plate-coupling"
       ],
       "title": "Sismos reportados este año",
       "producer": "IGP",
       "sourceUrl": "https://ide.igp.gob.pe/arcgis/rest/services/monitoreocensis/SismosReportados/MapServer/0",
-      "retrievedAt": "2026-12-12",
-      "count": 862
+      "retrievedAt": "2026-12-13",
+      "count": 864,
+      "shown": 861
     },
     {
       "id": "ingemmet-flood-susceptibility",
@@ -317,11 +347,12 @@
       "layers": [
         "flood"
       ],
-      "title": "Inventario de inundaciones y erosión de ríos",
+      "title": "Otros peligros geológicos",
       "producer": "INGEMMET",
       "sourceUrl": "https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_PELIGROS_GEOLOGICOS/MapServer/1",
       "retrievedAt": "2026-12-11",
-      "count": 8913
+      "count": 8913,
+      "shown": 4154
     },
     {
       "id": "ingemmet-critical-zones",
@@ -329,11 +360,12 @@
       "layers": [
         "flood"
       ],
-      "title": "Zonas críticas por inundación",
+      "title": "Zonas críticas de todos los peligros",
       "producer": "INGEMMET",
       "sourceUrl": "https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_PELIGROS_GEOLOGICOS/MapServer/2",
       "retrievedAt": "2026-12-11",
-      "count": 2186
+      "count": 2186,
+      "shown": 717
     },
     {
       "id": "ana-critical-points",
@@ -371,7 +403,8 @@
       "producer": "INGEMMET",
       "sourceUrl": "https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_PELIGROS_GEOLOGICOS/MapServer/0",
       "retrievedAt": "2026-12-11",
-      "count": 28927
+      "count": 28927,
+      "shown": 27314
     },
     {
       "id": "ingemmet-critical-zones",
@@ -379,62 +412,63 @@
       "layers": [
         "landslide"
       ],
-      "title": "Zonas críticas por movimientos en masa",
+      "title": "Zonas críticas de todos los peligros",
       "producer": "INGEMMET",
       "sourceUrl": "https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_PELIGROS_GEOLOGICOS/MapServer/2",
       "retrievedAt": "2026-12-11",
-      "count": 2186
+      "count": 2186,
+      "shown": 1727
     }
   ],
   "latestEarthquake": {
-    "lng": -74.52,
-    "lat": -7.57,
-    "magnitude": 3.8,
-    "depth": 138,
-    "place": "59 km al SE de Contamana, Ucayali - Loreto",
-    "occurredAt": "2026-12-12T11:05:28.000Z"
+    "lng": -72.51,
+    "lat": -14.56,
+    "magnitude": 3.5,
+    "depth": 14,
+    "place": "45 km al SE de Antabamba, Antabamba - Apurímac",
+    "occurredAt": "2026-12-13T11:01:06.000Z"
   },
   "suggestions": {
     "flood": [
       {
         "code": "160112",
         "name": "Belen, Loreto",
-        "reason": "56 % de su área en nivel alto o muy alto"
+        "reason": "56 % de su área en nivel alto"
       },
       {
         "code": "240101",
         "name": "Tumbes",
-        "reason": "25 % de su área en nivel alto o muy alto"
+        "reason": "25 % de su área en nivel alto"
       },
       {
         "code": "110110",
         "name": "San Juan Bautista, Ica",
-        "reason": "62 % de su área en nivel alto o muy alto"
+        "reason": "62 % de su área en nivel alto"
       },
       {
         "code": "200101",
         "name": "Piura",
-        "reason": "14 % de su área en nivel alto o muy alto"
+        "reason": "14 % de su área en nivel alto"
       },
       {
         "code": "160101",
         "name": "Iquitos, Loreto",
-        "reason": "35 % de su área en nivel alto o muy alto"
+        "reason": "35 % de su área en nivel alto"
       },
       {
         "code": "240302",
         "name": "Aguas Verdes, Tumbes",
-        "reason": "61 % de su área en nivel alto o muy alto"
+        "reason": "61 % de su área en nivel alto"
       },
       {
         "code": "080108",
         "name": "Wanchaq, Cusco",
-        "reason": "42 % de su área en nivel alto o muy alto"
+        "reason": "42 % de su área en nivel alto"
       },
       {
         "code": "200401",
         "name": "Chulucanas, Piura",
-        "reason": "26 % de su área en nivel alto o muy alto"
+        "reason": "26 % de su área en nivel alto"
       }
     ],
     "landslide": [
@@ -609,42 +643,42 @@
       {
         "code": "021801",
         "name": "Chimbote, Áncash",
-        "reason": "119 puntos críticos de ríos"
+        "reason": "72 puntos críticos de ríos en 2026"
       },
       {
-        "code": "110503",
-        "name": "Humay, Ica",
-        "reason": "100 puntos críticos de ríos"
+        "code": "150407",
+        "name": "Santa Rosa de Quives, Lima",
+        "reason": "36 puntos críticos de ríos en 2026"
       },
       {
-        "code": "110301",
-        "name": "Nasca, Ica",
-        "reason": "76 puntos críticos de ríos"
+        "code": "150505",
+        "name": "Chilca, Lima",
+        "reason": "24 puntos críticos de ríos en 2026"
+      },
+      {
+        "code": "040103",
+        "name": "Cayma, Arequipa",
+        "reason": "23 puntos críticos de ríos en 2026"
+      },
+      {
+        "code": "140308",
+        "name": "Olmos, Lambayeque",
+        "reason": "22 puntos críticos de ríos en 2026"
+      },
+      {
+        "code": "040112",
+        "name": "Paucarpata, Arequipa",
+        "reason": "22 puntos críticos de ríos en 2026"
       },
       {
         "code": "131202",
         "name": "Chao, La Libertad",
-        "reason": "63 puntos críticos de ríos"
-      },
-      {
-        "code": "150118",
-        "name": "Lurigancho, Lima",
-        "reason": "61 puntos críticos de ríos"
-      },
-      {
-        "code": "040702",
-        "name": "Cocachacra, Arequipa",
-        "reason": "52 puntos críticos de ríos"
-      },
-      {
-        "code": "021101",
-        "name": "Huarmey, Áncash",
-        "reason": "47 puntos críticos de ríos"
+        "reason": "21 puntos críticos de ríos en 2026"
       },
       {
         "code": "130202",
         "name": "Chicama, La Libertad",
-        "reason": "46 puntos críticos de ríos"
+        "reason": "20 puntos críticos de ríos en 2026"
       }
     ],
     "landslide-records": [
@@ -693,126 +727,126 @@
       {
         "code": "150122",
         "name": "Miraflores, Lima",
-        "reason": "1 sismo grande"
+        "reason": "1 sismo de magnitud 7 o más con epicentro aquí"
       },
       {
         "code": "040303",
         "name": "Atico, Arequipa",
-        "reason": "1 sismo grande"
+        "reason": "1 sismo de magnitud 7 o más con epicentro aquí"
       },
       {
         "code": "230303",
         "name": "Ite, Tacna",
-        "reason": "1 sismo grande"
+        "reason": "1 sismo de magnitud 7 o más con epicentro aquí"
       },
       {
         "code": "200705",
         "name": "Los Organos, Piura",
-        "reason": "1 sismo grande"
+        "reason": "1 sismo de magnitud 7 o más con epicentro aquí"
       },
       {
         "code": "040206",
         "name": "Ocoña, Arequipa",
-        "reason": "1 sismo grande"
+        "reason": "1 sismo de magnitud 7 o más con epicentro aquí"
       },
       {
         "code": "110101",
         "name": "Ica",
-        "reason": "1 sismo grande"
+        "reason": "1 sismo de magnitud 7 o más con epicentro aquí"
       },
       {
         "code": "040305",
         "name": "Bella Union, Arequipa",
-        "reason": "1 sismo grande"
+        "reason": "1 sismo de magnitud 7 o más con epicentro aquí"
       },
       {
         "code": "110111",
         "name": "Santiago, Ica",
-        "reason": "1 sismo grande"
+        "reason": "1 sismo de magnitud 7 o más con epicentro aquí"
       }
     ],
     "recent-earthquakes": [
       {
         "code": "120909",
         "name": "Yanacancha, Junín",
-        "reason": "31 sismos este año"
+        "reason": "31 sismos este año con epicentro aquí"
       },
       {
         "code": "250101",
         "name": "Calleria, Ucayali",
-        "reason": "15 sismos este año"
+        "reason": "15 sismos este año con epicentro aquí"
       },
       {
         "code": "060802",
         "name": "Bellavista, Cajamarca",
-        "reason": "12 sismos este año"
+        "reason": "12 sismos este año con epicentro aquí"
       },
       {
         "code": "120903",
         "name": "Chongos Bajo, Junín",
-        "reason": "10 sismos este año"
+        "reason": "10 sismos este año con epicentro aquí"
       },
       {
         "code": "010403",
         "name": "Rio Santiago, Amazonas",
-        "reason": "9 sismos este año"
+        "reason": "9 sismos este año con epicentro aquí"
       },
       {
         "code": "160704",
         "name": "Morona, Loreto",
-        "reason": "8 sismos este año"
+        "reason": "8 sismos este año con epicentro aquí"
       },
       {
         "code": "100902",
         "name": "Codo del Pozuzo, Huánuco",
-        "reason": "7 sismos este año"
+        "reason": "7 sismos este año con epicentro aquí"
       },
       {
         "code": "110104",
         "name": "Ocucaje, Ica",
-        "reason": "7 sismos este año"
+        "reason": "7 sismos este año con epicentro aquí"
       }
     ],
     "past-earthquakes": [
       {
         "code": "250101",
         "name": "Calleria, Ucayali",
-        "reason": "459 sismos históricos"
+        "reason": "470 sismos históricos con epicentro aquí"
       },
       {
         "code": "190306",
         "name": "Puerto Bermudez, Pasco",
-        "reason": "219 sismos históricos"
+        "reason": "228 sismos históricos con epicentro aquí"
       },
       {
         "code": "160701",
         "name": "Barranca, Loreto",
-        "reason": "202 sismos históricos"
-      },
-      {
-        "code": "160704",
-        "name": "Morona, Loreto",
-        "reason": "166 sismos históricos"
+        "reason": "213 sismos históricos con epicentro aquí"
       },
       {
         "code": "040503",
         "name": "Cabanaconde, Arequipa",
-        "reason": "165 sismos históricos"
+        "reason": "179 sismos históricos con epicentro aquí"
+      },
+      {
+        "code": "160601",
+        "name": "Contamana, Loreto",
+        "reason": "178 sismos históricos con epicentro aquí"
       },
       {
         "code": "220101",
         "name": "Moyobamba, San Martín",
-        "reason": "149 sismos históricos"
+        "reason": "153 sismos históricos con epicentro aquí"
       },
       {
         "code": "250201",
         "name": "Raimondi, Ucayali",
-        "reason": "134 sismos históricos"
+        "reason": "140 sismos históricos con epicentro aquí"
       },
       {
         "code": "040303",
         "name": "Atico, Arequipa",
-        "reason": "128 sismos históricos"
+        "reason": "132 sismos históricos con epicentro aquí"
       }
     ],
     "earthquake-districts": [
@@ -903,96 +937,96 @@
       {
         "code": "040101",
         "name": "Arequipa",
-        "reason": "42 % de su área en nivel alto o muy alto"
+        "reason": "42 % de su área en peligro volcánico alto"
       },
       {
         "code": "040102",
         "name": "Alto Selva Alegre, Arequipa",
-        "reason": "67 % de su área en nivel alto o muy alto"
+        "reason": "67 % de su área en peligro volcánico alto"
       },
       {
         "code": "040106",
         "name": "Chiguata, Arequipa",
-        "reason": "35 % de su área en nivel alto o muy alto"
+        "reason": "35 % de su área en peligro volcánico alto"
       },
       {
         "code": "040103",
         "name": "Cayma, Arequipa",
-        "reason": "27 % de su área en nivel alto o muy alto"
+        "reason": "27 % de su área en peligro volcánico alto"
       },
       {
         "code": "040110",
         "name": "Miraflores, Arequipa",
-        "reason": "69 % de su área en nivel alto o muy alto"
+        "reason": "69 % de su área en peligro volcánico alto"
       },
       {
         "code": "040109",
         "name": "Mariano Melgar, Arequipa",
-        "reason": "68 % de su área en nivel alto o muy alto"
+        "reason": "68 % de su área en peligro volcánico alto"
       },
       {
         "code": "040112",
         "name": "Paucarpata, Arequipa",
-        "reason": "21 % de su área en nivel alto o muy alto"
+        "reason": "21 % de su área en peligro volcánico alto"
       },
       {
         "code": "180103",
         "name": "Cuchumbaya, Moquegua",
-        "reason": "58 % de su área en nivel alto o muy alto"
+        "reason": "58 % de su área en peligro volcánico alto"
       }
     ],
     "active-volcanoes": [
       {
         "code": "230201",
         "name": "Candarave, Tacna",
-        "reason": "2 volcanes activos"
+        "reason": "2 volcanes activos aquí"
       },
       {
         "code": "040410",
         "name": "Pampacolca, Arequipa",
-        "reason": "1 volcán activo"
+        "reason": "1 volcán activo aquí"
       },
       {
         "code": "230408",
         "name": "Ticaco, Tacna",
-        "reason": "1 volcán activo"
+        "reason": "1 volcán activo aquí"
       },
       {
         "code": "180102",
         "name": "Carumas, Moquegua",
-        "reason": "1 volcán activo"
+        "reason": "1 volcán activo aquí"
       },
       {
         "code": "040106",
         "name": "Chiguata, Arequipa",
-        "reason": "1 volcán activo"
+        "reason": "1 volcán activo aquí"
       },
       {
         "code": "180210",
         "name": "Ubinas, Moquegua",
-        "reason": "1 volcán activo"
+        "reason": "1 volcán activo aquí"
       }
     ],
     "potential-volcanoes": [
       {
         "code": "040607",
         "name": "Salamanca, Arequipa",
-        "reason": "1 volcán potencial"
+        "reason": "1 volcán potencial aquí"
       },
       {
         "code": "040511",
         "name": "Lluta, Arequipa",
-        "reason": "1 volcán potencial"
+        "reason": "1 volcán potencial aquí"
       },
       {
         "code": "050706",
         "name": "Puyusca, Ayacucho",
-        "reason": "1 volcán potencial"
+        "reason": "1 volcán potencial aquí"
       },
       {
         "code": "230107",
         "name": "Palca, Tacna",
-        "reason": "1 volcán potencial"
+        "reason": "1 volcán potencial aquí"
       }
     ],
     "cold": [

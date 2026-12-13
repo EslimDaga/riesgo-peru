@@ -11,18 +11,12 @@ import {
   withoutIslets,
 } from '../../normalize/bands.ts'
 import { couplingStep } from '../../normalize/coupling.ts'
-import {
-  parseCatalogDate,
-  selectGreatEarthquakes,
-  type GreatEarthquake,
-} from '../../normalize/great-earthquakes.ts'
+import { selectGreatEarthquakes } from '../../normalize/great-earthquakes.ts'
 import {
   citySoilSchema,
   contourSchema,
   coupledCellSchema,
-  greatEarthquakeSchema,
   limaSoilSchema,
-  oldEarthquakeSchema,
 } from '../../normalize/schemas.ts'
 import { igpSoil, limaSoil, separateSoils, type SoilArea } from '../../normalize/soils.ts'
 import {
@@ -34,14 +28,13 @@ import {
 import { createTerritory, keepAtSea } from '../../normalize/territory.ts'
 import type { Areas } from '../areas.ts'
 import { toFeature } from '../features.ts'
+import { dayOfReport, readCatalog, readReportedEarthquakes } from './earthquake-catalog.ts'
 import { readLayer, withoutBlanks, type Marker, type Zone } from './source.ts'
 
 export const SHAKING = 'igp-shaking-contours'
 export const COUPLING = 'igp-plate-coupling'
 export const CITY_SOILS = 'igp-city-soils'
 export const LIMA_SOILS = 'cismid-lima-soils'
-export const OLD_EARTHQUAKES = 'igp-historic-earthquakes'
-export const GREAT_EARTHQUAKES = 'igp-great-earthquakes'
 
 const LAND_BOX: BoundingBox = [-82, -19, -68, 0.6]
 const SEA_BOX: BoundingBox = [-82.6, -19.6, -69.6, -1.9]
@@ -134,23 +127,9 @@ export const readAsperities = async function* () {
 }
 
 const readRecords = async () => {
-  const records: GreatEarthquake[] = []
-  for await (const { geometry, properties } of readLayer(OLD_EARTHQUAKES, oldEarthquakeSchema)) {
-    const { fecha_utc, profundidad, magnitudmb, magnitudms, magnitudmw } = properties
-    records.push({
-      position: geometry.coordinates,
-      magnitude: magnitudmw || magnitudms || magnitudmb,
-      depth: profundidad,
-      ...parseCatalogDate(fecha_utc),
-    })
-  }
-  for await (const { geometry, properties } of readLayer(GREAT_EARTHQUAKES, greatEarthquakeSchema))
-    records.push({
-      position: geometry.coordinates,
-      magnitude: properties.magnitud,
-      depth: properties.profundidad,
-      ...parseCatalogDate(properties.fecha_utc),
-    })
+  const records = await Array.fromAsync(readCatalog())
+  for await (const report of readReportedEarthquakes())
+    records.push({ ...report, ...dayOfReport(report) })
   return records
 }
 

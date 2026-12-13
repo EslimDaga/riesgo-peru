@@ -184,7 +184,10 @@ const Answer = ({ point, district, answer }: AnswerProps) => {
       <PanelHeader>
         <Location>{address ? `${address}. ${place}` : place}</Location>
       </PanelHeader>
-      <PanelBody key={`${point.lng}-${point.lat}-${layer}`}>
+      <PanelBody
+        key={`${point.lng}-${point.lat}-${layer}`}
+        className="max-md:group-data-[size=peek]/sheet:hidden"
+      >
         <div className="stagger">
           <PointVerdict answer={answer} />
           {answer.touched.length > 0 && (

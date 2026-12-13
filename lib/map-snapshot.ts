@@ -1,6 +1,6 @@
 import mapboxgl, { type LngLatBoundsLike, type Map as MapboxMap } from 'mapbox-gl'
 import type { Manifest } from './manifest'
-import { addImageResolver, createStyle, disposeMap } from './map-setup'
+import { addImageResolver, createStyle, disposeMap, showsSoils } from './map-setup'
 import type { StyleOptions } from './map-style'
 import { MAP_LANGUAGE, MAP_PROJECTION, MAPBOX_TOKEN } from './mapbox'
 import type { PlaceBox } from './places'
@@ -11,7 +11,13 @@ export type SnapshotFrame =
   | { kind: 'exact'; box: PlaceBox }
   | { kind: 'view'; view: MapView }
 
-export type Snapshot = { image: ImageBitmap; box: PlaceBox; pin: { x: number; y: number } | null }
+export type Snapshot = {
+  image: ImageBitmap
+  logo: HTMLImageElement
+  box: PlaceBox
+  pin: { x: number; y: number } | null
+  showsSoils: boolean
+}
 
 type SnapshotOptions = {
   manifest: Manifest
@@ -62,6 +68,18 @@ const locatePin = (map: MapboxMap, pin: LngLat | null) => {
   return { x: x / clientWidth, y: y / clientHeight }
 }
 
+const CSS_URL = /^url\("(.*)"\)$/
+
+const readLogo = async (map: MapboxMap) => {
+  const element = map.getContainer().querySelector('.mapboxgl-ctrl-logo')
+  const [, source] = (element && getComputedStyle(element).backgroundImage.match(CSS_URL)) ?? []
+  if (!source) throw new Error('The Mapbox logo is missing')
+  const logo = new Image()
+  logo.src = source
+  await logo.decode()
+  return logo
+}
+
 export const takeMapSnapshot = async (options: SnapshotOptions): Promise<Snapshot> => {
   const { manifest, style, frame, pin, width, height } = options
   const pixelRatio = window.devicePixelRatio
@@ -81,8 +99,15 @@ export const takeMapSnapshot = async (options: SnapshotOptions): Promise<Snapsho
   addImageResolver(map)
   try {
     await waitUntilIdle(map)
+    const logo = await readLogo(map)
     const image = await createImageBitmap(map.getCanvas())
-    return { image, box: boxOf(map), pin: locatePin(map, pin) }
+    return {
+      image,
+      logo,
+      box: boxOf(map),
+      pin: locatePin(map, pin),
+      showsSoils: showsSoils(map),
+    }
   } finally {
     disposeMap(map)
     container.remove()

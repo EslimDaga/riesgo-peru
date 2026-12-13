@@ -18,6 +18,9 @@ const TICSANI: readonly { id: string; level: HazardLevel }[] = [
   { id: 'ingemmet-ticsani-low', level: 1 },
   { id: 'ingemmet-ticsani-moderate', level: 2 },
   { id: 'ingemmet-ticsani-high', level: 3 },
+  { id: 'ingemmet-ticsani-mudflow-low', level: 1 },
+  { id: 'ingemmet-ticsani-mudflow-moderate', level: 2 },
+  { id: 'ingemmet-ticsani-mudflow-high', level: 3 },
 ]
 
 const VOLCANO_CATEGORIES = ['Activo', 'Potencial Activo']
@@ -53,7 +56,12 @@ export const volcanoSource: HazardSource = {
   id: 'volcano',
   inputs: [
     { id: ACTIVE, title: 'Volcanes activos', layers: ['active-volcanoes'] },
-    { id: OTHERS, title: 'Volcanes potencialmente activos', layers: ['potential-volcanoes'] },
+    {
+      id: OTHERS,
+      title: 'Otros volcanes del Perú',
+      layers: ['potential-volcanoes'],
+      shown: readVolcanoes(OTHERS),
+    },
     { id: UBINAS, title: 'Mapa de peligro del Ubinas', layers: ['volcano'] },
     {
       id: 'ingemmet-sabancaya-hazard',
@@ -68,6 +76,21 @@ export const volcanoSource: HazardSource = {
       layers: ['volcano'],
     },
     { id: 'ingemmet-ticsani-high', title: 'Mapa de peligro alto del Ticsani', layers: ['volcano'] },
+    {
+      id: 'ingemmet-ticsani-mudflow-low',
+      title: 'Peligro bajo por flujos de lodo del Ticsani',
+      layers: ['volcano'],
+    },
+    {
+      id: 'ingemmet-ticsani-mudflow-moderate',
+      title: 'Peligro moderado por flujos de lodo del Ticsani',
+      layers: ['volcano'],
+    },
+    {
+      id: 'ingemmet-ticsani-mudflow-high',
+      title: 'Peligro alto por flujos de lodo del Ticsani',
+      layers: ['volcano'],
+    },
   ],
   marksGaps: false,
   readZones,

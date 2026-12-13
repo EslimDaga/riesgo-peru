@@ -2,7 +2,7 @@ import { NewTwitterIcon } from '@hugeicons/core-free-icons'
 import { clsx } from 'cn/lite'
 import { Icon } from '@/components/ui/icon'
 
-const AUTHOR = { name: 'Eslim', url: 'https://x.com/eslimdaga' }
+export const AUTHOR = { name: 'Eslim', url: 'https://x.com/eslimdaga' }
 
 export const AuthorCredit = ({ className }: { className?: string }) => (
   <a

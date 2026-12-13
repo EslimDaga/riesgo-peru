@@ -4176,193 +4176,6 @@
       }
     },
     {
-      "id": "ingemmet-earthquakes",
-      "group": "earthquake_tsunami",
-      "producer": "INGEMMET",
-      "name": "Sismos 1950-2023",
-      "sourceUrl": "https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_NEOTECTONICO/MapServer/5",
-      "license": "no confirmada",
-      "sourceName": "Sismos 1950-2023",
-      "description": null,
-      "copyright": null,
-      "geometryType": "esriGeometryPoint",
-      "count": 24639,
-      "idRange": {
-        "min": 1,
-        "max": 24639
-      },
-      "fields": [
-        {
-          "name": "OBJECTID",
-          "type": "esriFieldTypeOID",
-          "alias": "OBJECTID"
-        },
-        {
-          "name": "SHAPE",
-          "type": "esriFieldTypeGeometry",
-          "alias": "SHAPE"
-        },
-        {
-          "name": "FECHA_UTC",
-          "type": "esriFieldTypeDate",
-          "alias": "fecha_UTC"
-        },
-        {
-          "name": "HORA_UTC",
-          "type": "esriFieldTypeString",
-          "alias": "hora_UTC"
-        },
-        {
-          "name": "LATITUD",
-          "type": "esriFieldTypeDouble",
-          "alias": "latitud"
-        },
-        {
-          "name": "LONGITUD",
-          "type": "esriFieldTypeDouble",
-          "alias": "longitud"
-        },
-        {
-          "name": "PROFUNDIDA",
-          "type": "esriFieldTypeInteger",
-          "alias": "profundida"
-        },
-        {
-          "name": "MAGNITUD__",
-          "type": "esriFieldTypeDouble",
-          "alias": "magnitud__"
-        },
-        {
-          "name": "MAGNITUD_1",
-          "type": "esriFieldTypeDouble",
-          "alias": "magnitud_1"
-        }
-      ],
-      "renderer": {
-        "authoringInfo": {
-          "visualVariables": [
-            {
-              "type": "transparencyInfo",
-              "minSliderValue": 0,
-              "maxSliderValue": 704
-            }
-          ],
-          "type": "classedSize",
-          "classificationMethod": "esriClassifyManual"
-        },
-        "type": "classBreaks",
-        "field": "PROFUNDIDA",
-        "classificationMethod": "esriClassifyManual",
-        "minValue": 0,
-        "classBreakInfos": [
-          {
-            "symbol": {
-              "type": "esriSMS",
-              "style": "esriSMSCircle",
-              "color": [
-                230,
-                0,
-                0,
-                255
-              ],
-              "size": 4,
-              "angle": 0,
-              "xoffset": 0,
-              "yoffset": 0,
-              "outline": {
-                "color": [
-                  0,
-                  0,
-                  0,
-                  255
-                ],
-                "width": 0.6
-              }
-            },
-            "classMaxValue": 100,
-            "label": "Superficial <100Km"
-          },
-          {
-            "symbol": {
-              "type": "esriSMS",
-              "style": "esriSMSCircle",
-              "color": [
-                163,
-                255,
-                115,
-                255
-              ],
-              "size": 8.666666666666668,
-              "angle": 0,
-              "xoffset": 0,
-              "yoffset": 0,
-              "outline": {
-                "color": [
-                  0,
-                  0,
-                  0,
-                  255
-                ],
-                "width": 0.7
-              }
-            },
-            "classMaxValue": 500,
-            "label": "Intermedio"
-          },
-          {
-            "symbol": {
-              "type": "esriSMS",
-              "style": "esriSMSCircle",
-              "color": [
-                0,
-                112,
-                255,
-                255
-              ],
-              "size": 18,
-              "angle": 0,
-              "xoffset": 0,
-              "yoffset": 0,
-              "outline": {
-                "color": [
-                  0,
-                  0,
-                  0,
-                  255
-                ],
-                "width": 0.7
-              }
-            },
-            "classMaxValue": 1000,
-            "label": "Profundo >1000Km"
-          }
-        ],
-        "legendOptions": {
-          "order": "ascendingValues"
-        },
-        "visualVariables": [
-          {
-            "type": "transparencyInfo",
-            "field": "PROFUNDIDA",
-            "stops": [
-              {
-                "value": 0,
-                "transparency": 70
-              },
-              {
-                "value": 704,
-                "transparency": 30
-              }
-            ],
-            "legendOptions": {
-              "title": "profundida",
-              "showLegend": false
-            }
-          }
-        ]
-      }
-    },
-    {
       "id": "igp-reported-earthquakes",
       "group": "earthquake_tsunami",
       "producer": "IGP",
@@ -4373,10 +4186,10 @@
       "description": null,
       "copyright": null,
       "geometryType": "esriGeometryPoint",
-      "count": 862,
+      "count": 864,
       "idRange": {
         "min": 3,
-        "max": 2518
+        "max": 2520
       },
       "fields": [
         {
@@ -6177,17 +5990,17 @@
       "renderer": null
     },
     {
-      "id": "igp-great-earthquakes",
+      "id": "igp-instrumental-earthquakes",
       "group": "earthquake_tsunami",
       "producer": "IGP",
-      "name": "Sismos de magnitud 7 o más desde 1960",
+      "name": "Catálogo sísmico instrumental",
       "sourceUrl": "https://ide.igp.gob.pe/geoserver/CTS_sismoinstrumental/wfs",
       "license": "no confirmada",
       "sourceName": "CTS_sismoinstrumental:catalogo_instrumental",
       "description": null,
       "copyright": null,
       "geometryType": "gml:Point",
-      "count": 39,
+      "count": 25104,
       "idRange": null,
       "fields": [
         {
@@ -8882,6 +8695,186 @@
       }
     },
     {
+      "id": "ingemmet-ticsani-mudflow-high",
+      "group": "volcanism",
+      "producer": "INGEMMET",
+      "name": "Peligro alto por lahares del volcán Ticsani",
+      "sourceUrl": "https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_VOLCANES/MapServer/34",
+      "license": "no confirmada",
+      "sourceName": "LaharAltoPeligro",
+      "description": null,
+      "copyright": null,
+      "geometryType": "esriGeometryPolygon",
+      "count": 17,
+      "idRange": {
+        "min": 0,
+        "max": 16
+      },
+      "fields": [
+        {
+          "name": "FID",
+          "type": "esriFieldTypeOID",
+          "alias": "FID"
+        },
+        {
+          "name": "Shape",
+          "type": "esriFieldTypeGeometry",
+          "alias": "Shape"
+        },
+        {
+          "name": "Id",
+          "type": "esriFieldTypeInteger",
+          "alias": "Id"
+        }
+      ],
+      "renderer": {
+        "type": "simple",
+        "symbol": {
+          "type": "esriSFS",
+          "style": "esriSFSSolid",
+          "color": [
+            255,
+            0,
+            0,
+            255
+          ],
+          "outline": {
+            "type": "esriSLS",
+            "style": "esriSLSNull",
+            "color": [
+              110,
+              110,
+              110,
+              255
+            ],
+            "width": 0
+          }
+        },
+        "label": "",
+        "description": ""
+      }
+    },
+    {
+      "id": "ingemmet-ticsani-mudflow-moderate",
+      "group": "volcanism",
+      "producer": "INGEMMET",
+      "name": "Peligro moderado por lahares del volcán Ticsani",
+      "sourceUrl": "https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_VOLCANES/MapServer/35",
+      "license": "no confirmada",
+      "sourceName": "LaharModeradoPeligro",
+      "description": null,
+      "copyright": null,
+      "geometryType": "esriGeometryPolygon",
+      "count": 41,
+      "idRange": {
+        "min": 0,
+        "max": 40
+      },
+      "fields": [
+        {
+          "name": "FID",
+          "type": "esriFieldTypeOID",
+          "alias": "FID"
+        },
+        {
+          "name": "Shape",
+          "type": "esriFieldTypeGeometry",
+          "alias": "Shape"
+        },
+        {
+          "name": "Id",
+          "type": "esriFieldTypeInteger",
+          "alias": "Id"
+        }
+      ],
+      "renderer": {
+        "type": "simple",
+        "symbol": {
+          "type": "esriSFS",
+          "style": "esriSFSSolid",
+          "color": [
+            230,
+            152,
+            0,
+            255
+          ],
+          "outline": {
+            "type": "esriSLS",
+            "style": "esriSLSNull",
+            "color": [
+              110,
+              110,
+              110,
+              255
+            ],
+            "width": 0
+          }
+        },
+        "label": "",
+        "description": ""
+      }
+    },
+    {
+      "id": "ingemmet-ticsani-mudflow-low",
+      "group": "volcanism",
+      "producer": "INGEMMET",
+      "name": "Peligro bajo por lahares del volcán Ticsani",
+      "sourceUrl": "https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_VOLCANES/MapServer/36",
+      "license": "no confirmada",
+      "sourceName": "LaharBajoPeligro",
+      "description": null,
+      "copyright": null,
+      "geometryType": "esriGeometryPolygon",
+      "count": 17,
+      "idRange": {
+        "min": 0,
+        "max": 16
+      },
+      "fields": [
+        {
+          "name": "FID",
+          "type": "esriFieldTypeOID",
+          "alias": "FID"
+        },
+        {
+          "name": "Shape",
+          "type": "esriFieldTypeGeometry",
+          "alias": "Shape"
+        },
+        {
+          "name": "Id",
+          "type": "esriFieldTypeInteger",
+          "alias": "Id"
+        }
+      ],
+      "renderer": {
+        "type": "simple",
+        "symbol": {
+          "type": "esriSFS",
+          "style": "esriSFSSolid",
+          "color": [
+            255,
+            255,
+            0,
+            255
+          ],
+          "outline": {
+            "type": "esriSLS",
+            "style": "esriSLSNull",
+            "color": [
+              110,
+              110,
+              110,
+              255
+            ],
+            "width": 0
+          }
+        },
+        "label": "",
+        "description": ""
+      }
+    },
+    {
       "id": "senamhi-annual-frost",
       "group": "cold",
       "producer": "SENAMHI",
@@ -9083,7 +9076,7 @@
       "description": null,
       "copyright": null,
       "geometryType": "gml:Geometry",
-      "count": 218,
+      "count": 216,
       "idRange": null,
       "fields": [
         {

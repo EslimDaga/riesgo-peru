@@ -8,6 +8,7 @@ import {
   describeBlock,
   describeLayer,
   describeLocation,
+  describeMissing,
   describeNearest,
   describePlace,
   describeSoil,
@@ -66,10 +67,10 @@ describe('describeLayer', () => {
       title: 'Tambomachay a 4.2 km',
       body: 'Es una falla activa: puede causar sismos.',
     })
-    const river = near(120, { river: 'Río Ica', years: '2017-2020' }, 'river-points')
+    const river = near(120, { river: 'Río Ica', years: '2017,2019,2020' }, 'river-points')
     expect(describeLayer('river-points', river)).toEqual({
       title: 'Punto crítico a 120 m',
-      body: 'Río o quebrada: Río Ica. ANA lo reportó de 2017 a 2020.',
+      body: 'Río o quebrada: Río Ica. ANA lo reportó en 2017, 2019 y 2020.',
     })
   })
 
@@ -84,7 +85,7 @@ describe('earthquake map', () => {
   it('explains the shaking that is expected on land', () => {
     expect(describeLayer('earthquake', atLevel(4))).toEqual({
       title: 'Sacudida severa',
-      body: 'Es lo más fuerte que IGP espera aquí, en promedio, una vez cada 500 años. Puede causar daños graves, sobre todo en casas mal construidas.',
+      body: 'IGP calcula que una sacudida así, o más fuerte, ocurre aquí en promedio una vez cada 500 años. Puede pasar en cualquier momento. Puede causar daños graves, sobre todo en casas mal construidas.',
     })
     expect(answerLevel(atLevel(4))).toBe(4)
   })
@@ -94,19 +95,26 @@ describe('earthquake map', () => {
       ...atLevel(4),
       soil: { kind: 'soft', producer: 'CISMID-UNI', year: 2025 },
     }
-    expect(describeLayer('earthquake', answer).title).toBe('Sacudida severa en suelo blando')
+    expect(describeLayer('earthquake', answer).title).toBe('Sacudida severa')
     expect(answer.soil && describeSoil(answer.soil).body).toMatch(
-      /El suelo es blando.*Estudio de CISMID-UNI, 2025\./,
+      /El suelo es blando.*no cuenta tu tipo de suelo\. Estudio de CISMID-UNI, 2025\./,
     )
     expect(answerLevel(answer)).toBe(4)
   })
 
-  it('does not say how far a touched epicenter is', () => {
-    const answer = near(
-      0,
-      { magnitude: 5.1, occurredAt: '2026-03-02T10:00:00.000Z' },
-      'recent-earthquakes',
+  it('does not contradict itself on firm soil', () => {
+    expect(describeSoil({ kind: 'firm', producer: 'IGP', year: 2018 }).body).toContain(
+      'ya es para un suelo firme como este',
     )
+  })
+
+  it('gives only the year when the catalog does not know the day', () => {
+    const answer = near(0, { magnitude: 8, occurredAt: '1471' }, 'past-earthquakes')
+    expect(describeLayer('past-earthquakes', answer).body).toBe('Ocurrió en 1471.')
+  })
+
+  it('does not say how far a touched epicenter is', () => {
+    const answer = near(0, { magnitude: 5.1, occurredAt: '2026-03-02' }, 'recent-earthquakes')
     expect(describeLayer('recent-earthquakes', answer).title).toBe('Sismo de magnitud 5.1')
   })
 })
@@ -140,6 +148,11 @@ describe('damage by block', () => {
       label: 'de su área: nivel alto de inundación',
     })
     expect(placeShare('flood', [5, 5, 10, 0]).label).toBe('de su área: sin zona marcada')
+    expect(placeShare('flood', [5, 5, 10, 0], 30).value).toBe('50 %')
+    expect(placeShare('flood', [0, 0, 0.3, 0], 89.8)).toEqual({
+      value: '89.8 %',
+      label: 'de su área: sin datos',
+    })
   })
 
   it('says a place without studies is not safe', () => {
@@ -156,19 +169,21 @@ describe('nearby tiles', () => {
 })
 
 describe('energy at sea map', () => {
-  const lima1746 = { year: 1746, occurredAt: '1746-10-29', magnitude: 8.8 }
+  const lima1746 = { year: 1746, occurredAt: '1746-10-28', magnitude: 8.8 }
 
   it('describes the great earthquake that was touched, even at sea', () => {
     const answer = near(0, lima1746, 'plate-coupling')
     const { title, body } = describeLayer('plate-coupling', answer)
     expect(title).toBe('Sismo de 1746')
-    expect(body).toMatch(/^Ocurrió el 29 oct\.? 1746\. IGP le da magnitud 8\.8\.$/)
+    expect(body).toMatch(/^Ocurrió el 28 oct\.? 1746\. IGP le da magnitud 8\.8\.$/)
     expect([answerLevel(answer), hasAnswerOutside('plate-coupling', answer)]).toEqual([null, true])
   })
 
   it('skips the day when the catalog does not have it', () => {
     const answer = near(0, { year: 1471, magnitude: 8 }, 'plate-coupling')
-    expect(describeLayer('plate-coupling', answer).body).toBe('IGP le da magnitud 8.')
+    expect(describeLayer('plate-coupling', answer).body).toBe(
+      'Ocurrió en 1471. IGP le da magnitud 8.',
+    )
   })
 
   it('explains the energy stored at sea', () => {
@@ -231,12 +246,38 @@ describe('placeStatus', () => {
 })
 
 describe('describePlace', () => {
+  it('warns that a count of zero does not mean safe', () => {
+    const none = describePlace('recent-earthquakes', { count: 0 })
+    expect(none?.title).toBe('Sin sismos este año con epicentro aquí')
+    expect(none?.body).toContain('no significa que aquí no haya sismos fuertes')
+    expect(describePlace('active-volcanoes', { count: 0 })?.body).toContain('están en el sur')
+  })
+
+  it('uses the singular when there is one', () => {
+    expect(describePlace('active-volcanoes', { count: 1 })?.body).toBe('Está en el mapa.')
+    expect(describePlace('active-volcanoes', { count: 2 })?.body).toBe('Están en el mapa.')
+  })
+
+  it('separates the latest list of ANA from the total', () => {
+    const body = (count: number) =>
+      describePlace('river-points', { count: 100, latest: { year: 2026, count } })?.body
+    expect(body(6)).toBe('Contamos todo lo que ANA reportó desde 2016. En su lista de 2026 hay 6.')
+    expect(body(0)).toContain('no hay ninguno, pero eso no significa que ya esté resuelto')
+  })
+
+  it('tells how many districts lack data', () => {
+    expect(describeMissing('flood', { share: 30, districts: 15, total: 78 })).toBe(
+      '15 de 78 distritos no tienen datos de inundación. Que falte el dato no significa que sean seguros.',
+    )
+  })
+
   it('leaves the levels of an area to the breakdown', () => {
     expect(describePlace('flood', { levels: [5, 60, 10, 0] })).toBeNull()
   })
 
   it('explains a district by its tsunami level', () => {
     expect(describePlace('tsunami', { level: 3 })?.title).toBe('Nivel alto de tsunami')
+    expect(describePlace('tsunami', { level: 3 })?.body).toContain('No te confíes')
     expect(describePlace('tsunami', {})?.title).toBe('Este distrito no tiene nivel de tsunami')
     expect(describePlace('earthquake-districts', { level: 4 })?.title).toBe(
       'Nivel muy alto de sismos',

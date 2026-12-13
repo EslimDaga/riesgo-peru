@@ -465,7 +465,13 @@ const stationLayers: MarkerStyle = (theme) => [
     ...detail('rain-stations', 'markers'),
     minzoom: 7.5,
     layout: {
-      'text-field': ['concat', ['get', 'name'], '\n', ['to-string', ['get', 'today']], ' mm hoy'],
+      'text-field': [
+        'concat',
+        ['get', 'name'],
+        '\n',
+        ['to-string', ['get', 'lastHour']],
+        ' mm en 1 h',
+      ],
       'text-font': LABEL_FONT,
       'text-size': 12,
       'text-anchor': 'top',

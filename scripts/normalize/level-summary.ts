@@ -38,5 +38,22 @@ export const isMissingUnder = (
   return inside.length > 0 && inside.every((code) => gaps.has(code))
 }
 
+export const missingUnder = (
+  levels: ReadonlyMap<string, readonly number[]>,
+  gaps: ReadonlySet<string>,
+  codePrefix: string,
+) => {
+  const inside = [...levels].filter(([code]) => code.startsWith(codePrefix))
+  const missing = inside.filter(([code]) => gaps.has(code))
+  if (missing.length === 0) return null
+  const blank = missing.reduce((sum, [, [unmarked = 0]]) => sum + unmarked, 0)
+  const total = inside.flatMap(([, counts]) => counts).reduce((sum, count) => sum + count, 0)
+  return {
+    share: toPercent(blank, total || 1),
+    districts: missing.length,
+    total: inside.length,
+  }
+}
+
 export const sumUnder = (values: ReadonlyMap<string, number>, codePrefix: string) =>
   valuesUnder(values, codePrefix).reduce((sum, value) => sum + value, 0)
