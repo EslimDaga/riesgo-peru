@@ -1,3 +1,4 @@
+import { withBasePath } from './base-path.ts'
 import type { LayerId } from './layers.ts'
 import type { LayerAnswer } from './point-query.ts'
 
@@ -116,4 +117,4 @@ export const placeReports = (layer: LayerId, code: string) => reportsOf(layer, c
 
 export const reportUrl = ({ id }: Report) => `${LIBRARY}/${id}`
 
-export const coverUrl = ({ id }: Report) => `/reports/${id}.webp`
+export const coverUrl = ({ id }: Report) => withBasePath(`/reports/${id}.webp`)

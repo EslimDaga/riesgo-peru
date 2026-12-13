@@ -1,3 +1,4 @@
+import { withBasePath } from './base-path'
 import { placeProfileUrl } from './data-url'
 import type { Place, PlaceProfile } from './places'
 
@@ -10,7 +11,7 @@ const requestJson = async <T>(path: string): Promise<T> => {
 let pending: Promise<Place[]> | null = null
 
 export const loadPlaces = () => {
-  pending ??= requestJson<Place[]>('/places.json').catch((error: unknown) => {
+  pending ??= requestJson<Place[]>(withBasePath('/places.json')).catch((error: unknown) => {
     pending = null
     throw error
   })

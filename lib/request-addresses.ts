@@ -1,3 +1,4 @@
+import { withBasePath } from './base-path.ts'
 import type { Address } from './address-query.ts'
 import type { MapView } from './url-state.ts'
 
@@ -12,7 +13,7 @@ export const requestAddresses = async (
   signal?: AbortSignal,
 ): Promise<Address[]> => {
   const params = new URLSearchParams({ q: query, ...nearbyParams(view) })
-  const response = await fetch(`/api/addresses?${params}`, { signal })
+  const response = await fetch(withBasePath(`/api/addresses?${params}`), { signal })
   if (!response.ok) throw new Error(`Address search failed with ${response.status}`)
   return response.json()
 }

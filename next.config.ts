@@ -10,7 +10,10 @@ const securityHeaders = [
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(self)' },
 ]
 
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? ''
+
 const config: NextConfig = {
+  basePath: BASE_PATH,
   poweredByHeader: false,
   outputFileTracingIncludes: { '/api/addresses': ['./public/places.json'] },
   experimental: {
@@ -20,6 +23,12 @@ const config: NextConfig = {
       maxMergeChunkSize: 400_000,
     },
   },
+  redirects: () =>
+    Promise.resolve(
+      BASE_PATH
+        ? [{ source: '/', destination: BASE_PATH, basePath: false as const, permanent: false }]
+        : [],
+    ),
   headers: () =>
     Promise.resolve([
       { source: '/:path*', headers: securityHeaders },
