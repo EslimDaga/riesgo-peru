@@ -1,11 +1,9 @@
 'use client'
 
-import { Share08Icon, Tick02Icon } from '@hugeicons/core-free-icons'
-import { useState } from 'react'
+import { Share08Icon } from '@hugeicons/core-free-icons'
+import { toast } from 'sonner'
 import { Icon } from '@/components/ui/icon'
 import { ICON_BUTTON } from './icon-button'
-
-const FEEDBACK_MS = 2000
 
 const isCancelled = (error: unknown) => error instanceof DOMException && error.name === 'AbortError'
 
@@ -18,40 +16,30 @@ const shareLink = async (url: string): Promise<'shared' | 'copied'> => {
   return 'copied'
 }
 
-export const ShareButton = () => {
-  const [message, setMessage] = useState('')
-
+export const ShareButton = ({ onShare }: { onShare?: () => void }) => {
   const handleClick = async () => {
+    onShare?.()
     try {
-      if ((await shareLink(window.location.href)) === 'shared') return
-      setMessage('Enlace copiado')
+      if ((await shareLink(window.location.href)) === 'copied')
+        toast.success('Enlace copiado', {
+          description: 'Pégalo donde quieras compartir este mapa.',
+        })
     } catch (error) {
-      if (isCancelled(error)) return
-      setMessage('No se pudo copiar')
+      if (!isCancelled(error))
+        toast.error('No se pudo copiar el enlace', {
+          description: 'Cópialo desde la barra de direcciones.',
+        })
     }
-    setTimeout(() => setMessage(''), FEEDBACK_MS)
   }
 
   return (
-    <div className="relative">
-      <button
-        type="button"
-        aria-label="Compartir este mapa"
-        onClick={handleClick}
-        className={ICON_BUTTON}
-      >
-        {message === 'Enlace copiado' ? (
-          <Icon icon={Tick02Icon} size={21} className="animate-pop" />
-        ) : (
-          <Icon icon={Share08Icon} size={21} />
-        )}
-      </button>
-      <span
-        role="status"
-        className="pointer-events-none absolute top-full right-0 z-30 mt-2 rounded-lg bg-foreground px-3 py-1.5 text-sm whitespace-nowrap text-card empty:hidden"
-      >
-        {message}
-      </span>
-    </div>
+    <button
+      type="button"
+      aria-label="Compartir este mapa"
+      onClick={() => void handleClick()}
+      className={ICON_BUTTON}
+    >
+      <Icon icon={Share08Icon} size={21} />
+    </button>
   )
 }

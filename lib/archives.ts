@@ -1,6 +1,5 @@
 import { PMTiles, type RangeResponse } from 'pmtiles'
 import { tilesUrl } from './data-url'
-import { waitWhileFlying } from './flight'
 import type { LayerId } from './layers'
 import type { Manifest } from './manifest'
 import {
@@ -31,20 +30,6 @@ class CachedArchive extends PMTiles {
   }
 }
 
-class MapArchive extends PMTiles {
-  private readonly archive: PMTiles
-
-  constructor(archive: PMTiles) {
-    super(archive.source, archive.cache)
-    this.archive = archive
-  }
-
-  override async getZxy(zoom: number, x: number, y: number, signal?: AbortSignal) {
-    await waitWhileFlying(signal)
-    return this.archive.getZxy(zoom, x, y, signal)
-  }
-}
-
 const opened = new Map<string, PMTiles>()
 
 export const openArchive = (file: string): PMTiles => {
@@ -53,8 +38,6 @@ export const openArchive = (file: string): PMTiles => {
   opened.set(file, archive)
   return archive
 }
-
-export const openMapArchive = (file: string): PMTiles => new MapArchive(openArchive(file))
 
 const readerOf = ({ boundaries, flood, landslide, hazards }: Manifest['files']): ReadLayer =>
   createTileReader({

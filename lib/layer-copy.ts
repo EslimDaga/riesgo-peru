@@ -70,6 +70,17 @@ const LEVEL_BODIES: Record<Exclude<ZonedLayerId, 'building-damage'>, string> = {
   rain: 'Cuánta lluvia cae en un año promedio, según SENAMHI. No es un pronóstico.',
 }
 
+const DAMAGE_NOTE =
+  'El daño que tendría la casa típica de cada manzana en un sismo severo, según CISMID-UNI.'
+
+export const legendNote = (layer: LayerId) => {
+  if (layer === 'building-damage') return DAMAGE_NOTE
+  return isZoned(layer) ? LEVEL_BODIES[layer] : null
+}
+
+export const levelNote = (layer: ZonedLayerId, level: HazardLevel) =>
+  layer === 'building-damage' ? `La casa típica ${BLOCK_DAMAGE[level]}.` : null
+
 const UNMARKED_COPY: Record<ZonedLayerId, Copy> = {
   flood: {
     title: 'Sin zona marcada en este punto',

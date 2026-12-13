@@ -1,5 +1,5 @@
 import type { Feature, FeatureCollection, LineString, Polygon } from 'geojson'
-import type { ExpressionSpecification } from 'maplibre-gl'
+import type { ExpressionSpecification } from 'mapbox-gl'
 import type { PlaceProfile } from './places'
 
 export type Outline = PlaceProfile['outline']

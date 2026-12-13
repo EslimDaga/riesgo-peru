@@ -10,14 +10,14 @@ export const PanelHeader = ({ children }: { children: ReactNode }) => {
   const layer = useMapStore((state) => state.layer)
   const clearSelection = useMapStore((state) => state.clearSelection)
   return (
-    <div className="flex shrink-0 items-center gap-3 px-5 pb-3.5 md:px-6 md:pt-5">
+    <div className="flex shrink-0 items-center gap-3 px-5 pb-2.5 md:px-6 md:pb-3.5 md:pt-5">
       <LayerTile id={layer} />
       <div className="min-w-0 flex-1">{children}</div>
       <button
         type="button"
         aria-label="Cerrar"
         onClick={clearSelection}
-        className="grid size-11 shrink-0 place-items-center self-start rounded-full bg-secondary transition-[scale,background-color] duration-200 ease-spring hover:bg-border active:scale-90"
+        className="grid size-11 shrink-0 place-items-center rounded-full bg-secondary transition-[scale,background-color] duration-200 ease-spring hover:bg-border active:scale-90"
       >
         <Icon icon={Cancel01Icon} size={19} />
       </button>

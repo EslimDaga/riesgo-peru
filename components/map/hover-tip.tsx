@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Popup, useMap, type MapLayerMouseEvent } from 'react-map-gl/maplibre'
+import { Popup, useMap, type MapMouseEvent } from 'react-map-gl/mapbox'
 import { nameMarker } from '@/lib/record-copy'
 import { findTouchedMarker, type TouchedMarker } from '@/lib/touched-marker'
 
@@ -24,7 +24,7 @@ export const HoverTip = () => {
       canvas.style.cursor = found ? 'pointer' : ''
       setMarker((current) => (isSame(current, found) ? current : found))
     }
-    const follow = ({ target, point }: MapLayerMouseEvent) => {
+    const follow = ({ target, point }: MapMouseEvent) => {
       if (!target.isMoving()) show(findTouchedMarker(target, point, HOVER_RADIUS))
     }
     const hide = () => show(null)

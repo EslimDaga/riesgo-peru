@@ -1,18 +1,19 @@
 'use client'
 
-import { ArrowDown01Icon, LinkSquare01Icon } from '@hugeicons/core-free-icons'
+import { ArrowDown01Icon, CheckmarkBadge01Icon, LinkSquare01Icon } from '@hugeicons/core-free-icons'
 import Image from 'next/image'
 import { useManifest } from '@/components/app-providers'
 import { Icon } from '@/components/ui/icon'
-import { formatDate } from '@/lib/format'
+import { formatDate, joinNames } from '@/lib/format'
 import type { DataSource } from '@/lib/manifest'
-import { sourcesOf } from '@/lib/manifest-sources'
+import { oldestDownload, producersOf, sourcesOf } from '@/lib/manifest-sources'
 import { useMapStore } from '@/lib/map-store'
 import { coverUrl, reportUrl, type Report } from '@/lib/reports'
 import { PanelSection } from './panel-section'
 
 const COVER = { width: 72, height: 102 }
-const OPEN_SOURCES = 2
+const OPEN_SOURCES = 3
+const SOURCES_ID = 'panel-sources'
 
 const ReportCard = ({ report }: { report: Report }) => (
   <a
@@ -42,16 +43,16 @@ const ReportCard = ({ report }: { report: Report }) => (
 )
 
 const SourceLink = ({ title, producer, sourceUrl, retrievedAt }: DataSource) => (
-  <li>
+  <li className="border-b last:border-b-0">
     <a
       href={sourceUrl}
       target="_blank"
       rel="noreferrer"
-      className="-mx-2 flex min-h-13 items-center gap-3 rounded-xl px-2 py-1.5 transition-colors duration-150 hover:bg-secondary"
+      className="flex min-h-14 items-center gap-3 px-3.5 py-2 transition-colors duration-150 hover:bg-secondary"
     >
       <span className="min-w-0 flex-1">
-        <span className="block text-sm leading-5 font-medium">{title}</span>
-        <span className="block text-[13px] text-muted-foreground">
+        <span className="block text-sm leading-5 font-medium text-pretty">{title}</span>
+        <span className="block text-[13px] leading-4.5 text-muted-foreground">
           {producer}. Descargado el {formatDate(retrievedAt)}
         </span>
       </span>
@@ -60,8 +61,8 @@ const SourceLink = ({ title, producer, sourceUrl, retrievedAt }: DataSource) => 
   </li>
 )
 
-const SourceLinks = ({ sources }: { sources: readonly DataSource[] }) => (
-  <ul>
+export const SourceLinks = ({ sources }: { sources: readonly DataSource[] }) => (
+  <ul className="overflow-hidden rounded-2xl border">
     {sources.map((source) => (
       <SourceLink key={source.id} {...source} />
     ))}
@@ -82,28 +83,54 @@ const MoreSources = ({ sources }: { sources: readonly DataSource[] }) => (
   </details>
 )
 
-export const Evidence = ({ reports }: { reports: readonly Report[] }) => {
+const showSources = () =>
+  document.getElementById(SOURCES_ID)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+
+export const SourceNote = () => {
   const manifest = useManifest()
   const layer = useMapStore((state) => state.layer)
-  const sources = sourcesOf(manifest, layer)
-  const open = sources.length > OPEN_SOURCES + 1 ? OPEN_SOURCES : sources.length
   return (
-    <PanelSection title="Compruébalo en la fuente">
+    <button
+      type="button"
+      onClick={showSources}
+      className="mt-4 flex min-h-12 w-full items-center gap-2.5 rounded-2xl bg-secondary px-3.5 py-2 text-left transition-colors duration-150 hover:bg-border"
+    >
+      <Icon icon={CheckmarkBadge01Icon} size={20} className="shrink-0 text-brand-ink" />
+      <span className="min-w-0 flex-1 text-sm leading-5 text-pretty">
+        Datos de {joinNames(producersOf(manifest, layer))}, descargados el{' '}
+        {formatDate(oldestDownload(manifest, layer))}
+      </span>
+      <span className="shrink-0 text-sm font-semibold text-brand-ink">Ver fuentes</span>
+    </button>
+  )
+}
+
+export const Reports = ({ reports }: { reports: readonly Report[] }) =>
+  reports.length > 0 && (
+    <PanelSection title={reports.length > 1 ? 'Informes originales' : 'Informe original'}>
       <div className="space-y-2.5">
         {reports.map((report) => (
           <ReportCard key={report.id} report={report} />
         ))}
       </div>
-      <div className="pt-1.5">
-        <SourceLinks sources={sources.slice(0, open)} />
-        {open < sources.length && <MoreSources sources={sources.slice(open)} />}
-      </div>
+    </PanelSection>
+  )
+
+export const Sources = () => {
+  const manifest = useManifest()
+  const layer = useMapStore((state) => state.layer)
+  const sources = sourcesOf(manifest, layer)
+  const open = sources.length > OPEN_SOURCES + 1 ? OPEN_SOURCES : sources.length
+  return (
+    <PanelSection id={SOURCES_ID} title="Compruébalo en la fuente">
+      <SourceLinks sources={sources.slice(0, open)} />
+      {open < sources.length && <MoreSources sources={sources.slice(open)} />}
     </PanelSection>
   )
 }
 
 export const Disclaimer = () => (
   <p className="pt-5 pb-5 text-[13px] text-pretty text-muted-foreground">
-    Sitio no oficial: no reemplaza una evaluación de riesgo. Mapa: © OpenStreetMap.
+    Sitio no oficial: no reemplaza una evaluación de riesgo. Mapa: © Mapbox © OpenStreetMap.
   </p>
 )

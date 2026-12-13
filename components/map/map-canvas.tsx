@@ -1,9 +1,9 @@
 'use client'
 
-import 'maplibre-gl/dist/maplibre-gl.css'
-import type { Map as MapLibreMap } from 'maplibre-gl'
-import { useCallback, useMemo, useRef, useState } from 'react'
-import MapView, { Marker, type MapLayerMouseEvent, type MapRef } from 'react-map-gl/maplibre'
+import 'mapbox-gl/dist/mapbox-gl.css'
+import type { Map as MapboxMap } from 'mapbox-gl'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import MapView, { Marker, type MapMouseEvent, type MapRef } from 'react-map-gl/mapbox'
 import { useManifest } from '@/components/app-providers'
 import { POINT_ZOOM, useFlight } from '@/hooks/use-flight'
 import { useMediaQuery } from '@/hooks/use-media-query'
@@ -15,6 +15,8 @@ import { boxOf, pointZoomOf } from '@/lib/layers'
 import type { Manifest } from '@/lib/manifest'
 import { addImageResolver, createStyle } from '@/lib/map-setup'
 import { useMapStore, type SharedMap } from '@/lib/map-store'
+import { BASEMAP_ID, LIGHT_PRESETS } from '@/lib/map-style'
+import { MAP_LANGUAGE, MAP_PROJECTION, MAPBOX_TOKEN } from '@/lib/mapbox'
 import type { DrawnMarker } from '@/lib/point-query'
 import { findTouchedMarker } from '@/lib/touched-marker'
 import type { Padding } from '@/lib/visible-tiles'
@@ -29,12 +31,13 @@ const TOUCH_RADIUS = 10
 const DESKTOP_QUERY = '(min-width: 768px)'
 const POPUP_QUERY = '(min-width: 1024px)'
 const ROOM_FOR_POPUP = 190
+const MOBILE_TOP = 136
 const DESKTOP_PADDING: Padding = { top: 64, right: 48, bottom: 124, left: 460 }
 
 const selectionPadding = (): Padding =>
   matchMedia(DESKTOP_QUERY).matches
     ? DESKTOP_PADDING
-    : { top: 24, right: 20, bottom: Math.round(window.innerHeight * 0.48), left: 20 }
+    : { top: MOBILE_TOP, right: 20, bottom: Math.round(window.innerHeight * 0.54), left: 20 }
 
 const pointPadding = (): Padding =>
   matchMedia(POPUP_QUERY).matches ? { ...DESKTOP_PADDING, top: ROOM_FOR_POPUP } : selectionPadding()
@@ -42,7 +45,7 @@ const pointPadding = (): Padding =>
 const countryPadding = (): Padding =>
   matchMedia(DESKTOP_QUERY).matches
     ? { ...DESKTOP_PADDING, top: 28 }
-    : { top: 12, right: 8, bottom: 236, left: 8 }
+    : { top: MOBILE_TOP, right: 68, bottom: 176, left: 8 }
 
 const currentPadding = () => {
   const { point, place } = useMapStore.getState()
@@ -50,7 +53,7 @@ const currentPadding = () => {
   return place ? selectionPadding() : countryPadding()
 }
 
-const visibleView = (map: MapLibreMap) => {
+const visibleView = (map: MapboxMap) => {
   const { clientWidth, clientHeight } = map.getContainer()
   const { lng, lat } = map.unproject([clientWidth / 2, clientHeight / 2])
   return { lng, lat, zoom: map.getZoom() }
@@ -59,7 +62,7 @@ const visibleView = (map: MapLibreMap) => {
 const exactPosition = ({ files }: Manifest, marker: DrawnMarker) =>
   findMarkerPosition(files, marker).catch(() => marker.position)
 
-const showsSoils = (map: MapLibreMap) =>
+const showsSoils = (map: MapboxMap) =>
   Boolean(map.getLayer(SOIL_LAYER)) &&
   map.queryRenderedFeatures({ layers: [SOIL_LAYER] }).length > 0
 
@@ -98,11 +101,13 @@ export const MapCanvas = () => {
   const flying = useMapStore((state) => state.flying)
   const setView = useMapStore((state) => state.setView)
   const setZoom = useMapStore((state) => state.setZoom)
+  const finishLoading = useMapStore((state) => state.finishLoading)
   const setShowsSoils = useMapStore((state) => state.setShowsSoils)
   const selectPoint = useMapStore((state) => state.selectPoint)
   const [initialView] = useState(() => initialViewOf(useMapStore.getState()))
+  const [basemapTheme] = useState(theme)
 
-  useFlight(mapRef, { enabled: loaded, padding: currentPadding, animate, theme, layer })
+  useFlight(mapRef, { enabled: loaded, padding: currentPadding, animate })
   const revealed = useOutlineReveal(mapRef, {
     code: place?.code ?? null,
     theme,
@@ -114,21 +119,27 @@ export const MapCanvas = () => {
     () =>
       createStyle(manifest, {
         theme,
+        basemapTheme,
         layer,
         opacity,
         outline: place?.outline ?? null,
         revealed,
         pixelRatio: window.devicePixelRatio,
       }),
-    [manifest, theme, layer, opacity, place, revealed],
+    [manifest, theme, basemapTheme, layer, opacity, place, revealed],
   )
+
+  useEffect(() => {
+    if (loaded)
+      mapRef.current?.getMap().setConfigProperty(BASEMAP_ID, 'lightPreset', LIGHT_PRESETS[theme])
+  }, [loaded, theme])
 
   const attachMap = useCallback((map: MapRef | null) => {
     mapRef.current = map
     if (map) addImageResolver(map.getMap())
   }, [])
 
-  const handleClick = async ({ target, point: { x, y }, lngLat }: MapLayerMouseEvent) => {
+  const handleClick = async ({ target, point: { x, y }, lngLat }: MapMouseEvent) => {
     const clicked = { lng: lngLat.lng, lat: lngLat.lat }
     const marker = findTouchedMarker(target, { x, y }, TOUCH_RADIUS)
     selectPoint(marker ? await exactPosition(manifest, marker) : clicked)
@@ -137,7 +148,10 @@ export const MapCanvas = () => {
   return (
     <MapView
       ref={attachMap}
+      mapboxAccessToken={MAPBOX_TOKEN}
       mapStyle={mapStyle}
+      projection={MAP_PROJECTION}
+      language={MAP_LANGUAGE}
       initialViewState={initialView}
       minZoom={3.5}
       maxZoom={18}
@@ -146,12 +160,14 @@ export const MapCanvas = () => {
       pitchWithRotate={false}
       touchPitch={false}
       attributionControl={false}
+      logoPosition="top-right"
       fadeDuration={200}
       locale={{ 'Map.Title': 'Mapa de peligros del Perú' }}
       onLoad={({ target }) => {
         performance.mark('map-ready')
         setZoom(target.getZoom())
         setLoaded(true)
+        finishLoading()
       }}
       onMoveEnd={({ target }) => setView(visibleView(target))}
       onIdle={({ target }) => setShowsSoils(showsSoils(target))}

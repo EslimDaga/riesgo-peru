@@ -1,12 +1,11 @@
 import { useState } from 'react'
-import { Popup } from 'react-map-gl/maplibre'
+import { Popup } from 'react-map-gl/mapbox'
 import { RecordCard } from '@/components/record-card'
 import { useLayerAnswer } from '@/hooks/use-point-answer'
 import type { LayerId } from '@/lib/layers'
 import type { LngLat } from '@/lib/url-state'
 
 const PIN_CLEARANCE = 26
-const EDGES = { top: 12, right: 12, bottom: 12, left: 460 }
 
 type RecordPopupProps = { layer: LayerId; point: LngLat }
 
@@ -19,7 +18,6 @@ export const RecordPopup = ({ layer, point }: RecordPopupProps) => {
       longitude={point.lng}
       latitude={point.lat}
       offset={PIN_CLEARANCE}
-      padding={EDGES}
       maxWidth="none"
       closeButton={false}
       closeOnClick={false}

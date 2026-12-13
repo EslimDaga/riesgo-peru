@@ -1,12 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react'
-import type { MapRef } from 'react-map-gl/maplibre'
-import { useManifest } from '@/components/app-providers'
-import { setFlying as holdTiles } from '@/lib/flight'
-import type { LayerId } from '@/lib/layers'
-import { preloadDestination } from '@/lib/map-setup'
+import type { MapRef } from 'react-map-gl/mapbox'
 import { useMapStore, type CameraCommand } from '@/lib/map-store'
 import type { PlaceBox } from '@/lib/places'
-import type { Theme } from '@/lib/theme'
 import type { MapView } from '@/lib/url-state'
 import type { Padding } from '@/lib/visible-tiles'
 
@@ -14,8 +9,6 @@ type FlightOptions = {
   enabled: boolean
   padding: () => Padding
   animate: boolean
-  theme: Theme
-  layer: LayerId
 }
 
 export const POINT_ZOOM = 14.5
@@ -68,15 +61,14 @@ const flightTime = (map: MapRef, { lng, lat, zoom }: MapView) => {
 
 export const useFlight = (
   mapRef: RefObject<MapRef | null>,
-  { enabled, padding, animate, theme, layer }: FlightOptions,
+  { enabled, padding, animate }: FlightOptions,
 ) => {
-  const manifest = useManifest()
   const camera = useMapStore((state) => state.camera)
   const setFlying = useMapStore((state) => state.setFlying)
-  const options = useRef({ padding, animate, theme, layer, manifest })
+  const options = useRef({ padding, animate })
 
   useEffect(() => {
-    options.current = { padding, animate, theme, layer, manifest }
+    options.current = { padding, animate }
   })
 
   useEffect(() => {
@@ -92,18 +84,8 @@ export const useFlight = (
     }
     const space = current.padding()
     const view = destinationOf(map, camera, space)
-    const { clientWidth: width, clientHeight: height } = map.getContainer()
-    preloadDestination(current.manifest, {
-      ...current,
-      view,
-      viewport: { width, height, padding: space },
-    })
-    const finish = () => {
-      holdTiles(false)
-      setFlying(false)
-    }
+    const finish = () => setFlying(false)
     map.stop()
-    holdTiles(true)
     setFlying(true)
     map.once('moveend', finish)
     map.flyTo({

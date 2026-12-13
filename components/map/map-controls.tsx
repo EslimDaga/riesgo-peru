@@ -1,11 +1,17 @@
 'use client'
 
-import { Gps01Icon, MinusSignIcon, PlusSignIcon } from '@hugeicons/core-free-icons'
+import { Gps01Icon, Layers01Icon, MinusSignIcon, PlusSignIcon } from '@hugeicons/core-free-icons'
 import { clsx } from 'cn/lite'
-import type { ComponentProps } from 'react'
+import { useEffect, type ComponentProps } from 'react'
+import { toast } from 'sonner'
 import { Icon } from '@/components/ui/icon'
-import { useLocate } from '@/hooks/use-locate'
+import { LOCATION_MESSAGES, useLocate } from '@/hooks/use-locate'
 import { useMapStore } from '@/lib/map-store'
+import { LAYER_MENU_ID, preloadLayerMenu } from '@/components/header/layer-menu'
+import { LegendButton } from './legend-button'
+
+const NOTICE_MS = 8000
+const LOCATION_TOAST = 'location'
 
 type ControlProps = {
   label: string
@@ -27,19 +33,32 @@ const ZoomButton = ({ label, icon, onPress }: ControlProps) => (
 export const MapControls = () => {
   const zoomBy = useMapStore((state) => state.zoomBy)
   const { status, locate } = useLocate()
+
+  useEffect(() => {
+    const message = status === 'locating' ? null : LOCATION_MESSAGES[status]
+    if (message) toast.error(message, { id: LOCATION_TOAST, duration: NOTICE_MS })
+  }, [status])
+
   return (
-    <div className="pointer-events-auto flex flex-col items-end gap-3">
-      <p
-        role="status"
-        className="max-w-60 rounded-2xl bg-card px-4 py-3 text-sm shadow-float empty:hidden"
+    <div className="pointer-events-auto flex flex-col items-end gap-3 max-md:gap-0 max-md:divide-y max-md:overflow-hidden max-md:rounded-2xl max-md:bg-card/95 max-md:shadow-float max-md:backdrop-blur-md">
+      <button
+        type="button"
+        aria-label="Todos los mapas"
+        popoverTarget={LAYER_MENU_ID}
+        onPointerEnter={preloadLayerMenu}
+        onFocus={preloadLayerMenu}
+        className="grid size-12 place-items-center text-card-foreground transition-colors duration-200 active:bg-border md:hidden"
       >
-        {status === 'failed' && 'No pudimos leer tu ubicación. Busca tu distrito arriba.'}
-      </p>
+        <Icon icon={Layers01Icon} size={22} />
+      </button>
+      <LegendButton className="size-12 bg-card shadow-float hover:shadow-lift max-md:hidden lg:hidden" />
       <button
         type="button"
         aria-label="Mi ubicación"
+        aria-busy={status === 'locating'}
+        disabled={status === 'locating'}
         onClick={() => void locate()}
-        className="grid size-12 place-items-center rounded-full bg-card text-card-foreground shadow-float transition-[scale,box-shadow] duration-200 ease-spring hover:shadow-lift active:scale-90"
+        className="grid size-12 place-items-center text-card-foreground transition-[scale,box-shadow,background-color] duration-200 ease-spring max-md:active:bg-border md:rounded-full md:bg-card md:shadow-float md:hover:shadow-lift md:active:scale-90"
       >
         <Icon
           icon={Gps01Icon}

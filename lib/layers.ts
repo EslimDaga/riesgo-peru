@@ -22,6 +22,16 @@ export const LAYER_IDS = [
 ] as const
 
 export type LayerId = (typeof LAYER_IDS)[number]
+
+export const FEATURED_LAYER_IDS = [
+  'flood',
+  'landslide',
+  'earthquake',
+  'building-damage',
+  'tsunami',
+] as const satisfies readonly LayerId[]
+
+export const isFeatured = (id: LayerId) => FEATURED_LAYER_IDS.some((featured) => featured === id)
 export type DistrictLayerId = 'tsunami' | 'earthquake-districts'
 export type CountedZoneId = 'tsunami' | 'plate-coupling'
 export type ZonedLayerId = ZonedHazardId | DistrictLayerId | 'plate-coupling' | 'building-damage'

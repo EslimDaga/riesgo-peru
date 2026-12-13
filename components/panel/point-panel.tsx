@@ -29,7 +29,7 @@ import { useMapStore } from '@/lib/map-store'
 import type { District, LayerAnswer } from '@/lib/point-query'
 import { answerReports } from '@/lib/reports'
 import type { LngLat } from '@/lib/url-state'
-import { Disclaimer, Evidence } from './evidence'
+import { Disclaimer, Reports, SourceNote, Sources } from './evidence'
 import { Fact } from './fact'
 import { LayerRow } from './layer-row'
 import { PanelBody } from './panel-body'
@@ -95,7 +95,12 @@ const DistrictButton = ({ code }: District) => {
   const selectPlace = useMapStore((state) => state.selectPlace)
   const showDistrict = () => loadPlaceProfile(code).then(selectPlace, () => undefined)
   return (
-    <Button variant="tertiary" onClick={() => void showDistrict()} className="flex-1">
+    <Button
+      variant="tertiary"
+      size="compact"
+      onClick={() => void showDistrict()}
+      className="flex-1"
+    >
       Ver el distrito
     </Button>
   )
@@ -188,8 +193,10 @@ const Answer = ({ point, district, answer }: AnswerProps) => {
             </div>
           )}
           <PointFacts answer={answer} />
-          <Evidence reports={answerReports(layer, answer)} />
+          <SourceNote />
+          <Reports reports={answerReports(layer, answer)} />
           {district && <Surroundings point={point} />}
+          <Sources />
           <Disclaimer />
         </div>
       </PanelBody>

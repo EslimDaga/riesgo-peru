@@ -16,7 +16,6 @@ export type ShareImageContent = {
   breakdown: { layer: ZonedLayerId; summary: LevelSummary } | null
   note: string | null
   source: string
-  hasPin: boolean
 }
 
 type Context = OffscreenCanvasRenderingContext2D
@@ -42,6 +41,7 @@ const COLORS = {
 
 const SITE_NAME = 'Riesgo Perú'
 const DISCLAIMER = 'Sitio no oficial. No reemplaza una evaluación de riesgo.'
+const BRAND_WIDTH = 240
 const MARGIN = MAP_FRAME.left
 const SUMMARY_TOP = MAP_FRAME.top + MAP_FRAME.height + 36
 
@@ -102,10 +102,12 @@ const drawHeading = (context: Context, theme: Theme, content: ShareImageContent)
   context.fillText(content.detail, left, 156)
 }
 
-const drawPin = (context: Context, theme: Theme) => {
+export type PinPosition = { x: number; y: number }
+
+const drawPin = (context: Context, theme: Theme, pin: PinPosition) => {
   const { surface, brand } = COLORS[theme]
-  const x = MAP_FRAME.left + MAP_FRAME.width / 2
-  const y = MAP_FRAME.top + MAP_FRAME.height / 2
+  const x = MAP_FRAME.left + MAP_FRAME.width * pin.x
+  const y = MAP_FRAME.top + MAP_FRAME.height * pin.y
   ;[
     { radius: 32, color: surface },
     { radius: 26, color: brand },
@@ -118,15 +120,15 @@ const drawPin = (context: Context, theme: Theme) => {
   })
 }
 
-const drawMap = (context: Context, theme: Theme, map: ImageBitmap, hasPin: boolean) => {
+const drawMap = (context: Context, theme: Theme, map: ImageBitmap, pin: PinPosition | null) => {
   const { left, top, width, height } = MAP_FRAME
   context.save()
   context.beginPath()
   context.roundRect(left, top, width, height, 32)
   context.clip()
   context.drawImage(map, left, top, width, height)
+  if (pin) drawPin(context, theme, pin)
   context.restore()
-  if (hasPin) drawPin(context, theme)
 }
 
 const drawShare = (
@@ -192,8 +194,9 @@ const drawFooter = (context: Context, theme: Theme, source: string) => {
   context.fillStyle = line
   context.fillRect(MARGIN, top, IMAGE_SIZE.width - MARGIN * 2, 2)
   context.fillStyle = muted
-  setFont(context, 500, 23)
+  fitFont(context, source, 500, 23, IMAGE_SIZE.width - MARGIN * 2 - BRAND_WIDTH)
   context.fillText(source, MARGIN, top + 46)
+  setFont(context, 500, 23)
   context.fillText(DISCLAIMER, MARGIN, top + 80)
   context.fillStyle = brand
   setFont(context, 700, 34)
@@ -202,13 +205,18 @@ const drawFooter = (context: Context, theme: Theme, source: string) => {
   context.textAlign = 'left'
 }
 
-export const composeShareImage = (theme: Theme, map: ImageBitmap, content: ShareImageContent) => {
+export const composeShareImage = (
+  theme: Theme,
+  map: ImageBitmap,
+  pin: PinPosition | null,
+  content: ShareImageContent,
+) => {
   const context = new OffscreenCanvas(IMAGE_SIZE.width, IMAGE_SIZE.height).getContext('2d')
   if (!context) throw new Error('Canvas is not available')
   context.fillStyle = COLORS[theme].surface
   context.fillRect(0, 0, IMAGE_SIZE.width, IMAGE_SIZE.height)
   drawHeading(context, theme, content)
-  drawMap(context, theme, map, content.hasPin)
+  drawMap(context, theme, map, pin)
   if (content.breakdown) drawBreakdown(context, theme, content.breakdown)
   if (content.note) drawNote(context, theme, content.note)
   drawFooter(context, theme, content.source)

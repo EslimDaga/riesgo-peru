@@ -11,7 +11,7 @@ const address = { id: 'a', name: 'Avenida El Sol 400', detail: 'Cusco', lng: -71
 describe('toAddressOption', () => {
   it('says when the number is a guess', () => {
     const option = toAddressOption({ ...address, precision: 'approximate' })
-    expect(option.detail).toBe('Ubicación aproximada · Cusco')
+    expect(option.detail).toBe('Cusco · Ubicación aproximada')
     expect(option.label).toBe('Avenida El Sol 400 (aproximado)')
   })
 

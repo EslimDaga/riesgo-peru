@@ -22,14 +22,17 @@ type MapStore = SharedMap & {
   address: string | null
   ready: boolean
   mapWaits: boolean
+  mapLoaded: boolean
   zoom: number | null
   flying: boolean
   showsSoils: boolean
   camera: CameraCommand | null
   sheet: SheetSize
   sharingImage: boolean
+  legendOpen: boolean
   hydrate: (shared: SharedMap) => void
   startMap: () => void
+  finishLoading: () => void
   setView: (view: MapView) => void
   setZoom: (zoom: number) => void
   setFlying: (flying: boolean) => void
@@ -44,9 +47,11 @@ type MapStore = SharedMap & {
   setOpacity: (opacity: number) => void
   setSheet: (sheet: SheetSize) => void
   setSharingImage: (sharingImage: boolean) => void
+  setLegendOpen: (legendOpen: boolean) => void
 }
 
 const MAX_BROWSING_ZOOM = 8
+const ADDRESS_ZOOM = 16.5
 
 const isBrowsing = ({ layer, point, place, zoom }: MapStore, next: LayerId) =>
   boxOf(layer) !== boxOf(next) && !point && !place && (zoom ?? 0) < MAX_BROWSING_ZOOM
@@ -62,12 +67,14 @@ export const useMapStore = create<MapStore>((set) => ({
   address: null,
   ready: false,
   mapWaits: false,
+  mapLoaded: false,
   zoom: null,
   flying: false,
   showsSoils: false,
   camera: null,
   sheet: 'peek',
   sharingImage: false,
+  legendOpen: false,
   hydrate: (shared) =>
     set({
       ...shared,
@@ -76,6 +83,7 @@ export const useMapStore = create<MapStore>((set) => ({
       sheet: shared.point || shared.place ? 'half' : 'peek',
     }),
   startMap: () => set({ mapWaits: false }),
+  finishLoading: () => set({ mapLoaded: true }),
   setView: (view) => set({ view, zoom: view.zoom }),
   setZoom: (zoom) => set({ zoom }),
   setFlying: (flying) => set({ flying }),
@@ -89,7 +97,7 @@ export const useMapStore = create<MapStore>((set) => ({
       address: address ?? null,
       place: null,
       sheet: 'half',
-      camera: { kind: 'point', point },
+      camera: { kind: 'point', point, zoom: address ? ADDRESS_ZOOM : undefined },
     }),
   lookAt: (point, zoom) => set({ camera: { kind: 'point', point, zoom } }),
   selectPlace: (place) =>
@@ -107,4 +115,5 @@ export const useMapStore = create<MapStore>((set) => ({
   setOpacity: (opacity) => set({ opacity }),
   setSheet: (sheet) => set({ sheet }),
   setSharingImage: (sharingImage) => set({ sharingImage }),
+  setLegendOpen: (legendOpen) => set({ legendOpen }),
 }))

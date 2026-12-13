@@ -15,6 +15,7 @@ const buttonVariants = cva(
       size: {
         lg: 'h-14 px-6',
         md: 'h-12 px-5',
+        compact: 'h-12 min-w-0 px-3 md:px-5',
       },
     },
     defaultVariants: { variant: 'primary', size: 'md' },

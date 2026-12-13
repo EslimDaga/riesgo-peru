@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { Bricolage_Grotesque } from 'next/font/google'
 import type { ReactNode } from 'react'
+import { AppToaster } from '@/components/ui/toaster'
 import { THEME_SCRIPT } from '@/lib/theme'
 import './globals.css'
 
@@ -28,7 +29,10 @@ const RootLayout = ({ children }: { children: ReactNode }) => (
     <head>
       <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
     </head>
-    <body>{children}</body>
+    <body>
+      {children}
+      <AppToaster />
+    </body>
   </html>
 )
 

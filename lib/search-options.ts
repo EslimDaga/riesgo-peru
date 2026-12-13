@@ -57,7 +57,7 @@ export const toAddressOption = ({
   kind: 'address',
   id,
   name,
-  detail: [PRECISION_NOTES[precision], detail].filter(Boolean).join(' · '),
+  detail: [detail, PRECISION_NOTES[precision]].filter(Boolean).join(' · '),
   label: precision === 'approximate' ? `${name} (aproximado)` : name,
   point: { lng, lat },
 })

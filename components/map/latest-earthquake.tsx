@@ -1,4 +1,4 @@
-import { Marker } from 'react-map-gl/maplibre'
+import { Marker } from 'react-map-gl/mapbox'
 import { useManifest } from '@/components/app-providers'
 import { MARKER_COLORS, themed } from '@/lib/marker-colors'
 

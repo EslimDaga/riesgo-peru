@@ -1,11 +1,5 @@
+import type { LayerSpecification, SourceSpecification, StyleSpecification } from 'mapbox-gl'
 import { BRAND_INK } from './brand'
-import { layers as basemapLayers } from '@protomaps/basemaps'
-import type {
-  ExpressionSpecification,
-  LayerSpecification,
-  SourceSpecification,
-  StyleSpecification,
-} from 'maplibre-gl'
 import { outlineLines, outlineMask, traceGradient, type Outline } from './focus'
 import {
   DETAIL_SOURCE,
@@ -14,45 +8,41 @@ import {
   zoneLayers,
   type LayerStyleOptions,
 } from './layer-styles'
-import { hasOverview, type LayerId } from './layers'
-import { FLAVORS } from './map-flavors'
+import { hasOverview } from './layers'
 import type { Theme } from './theme'
 
 export type StyleOptions = LayerStyleOptions & {
+  basemapTheme?: Theme
   pixelRatio: number
   outline: Outline | null
   revealed: boolean
-  urls: { basemap: string; boundaries: string; detail: string; overview: string | null }
+  urls: { boundaries: string; detail: string; overview: string | null }
 }
 
 export const OVERVIEW_TILE_PIXELS = 512
 export const FOCUS_MASK_OPACITY = 0.6
 export const FOCUS_HALO_OPACITY = 0.28
 
-const OMITTED_LAYERS = new Set([
-  'landuse_pedestrian',
-  'landuse_pier',
-  'roads_shields',
-  'roads_oneway',
-  'pois',
-  'address_label',
-])
+export const BASEMAP_ID = 'basemap'
 
-const FIRST_LAYER_ABOVE_ZONES = 'water'
-const LAYERS_WITH_NAMES: readonly LayerId[] = [
-  'active-volcanoes',
-  'potential-volcanoes',
-  'rain-stations',
-]
-const FIRST_LABEL_LAYER = 'water_waterway_label'
-const LABEL_FONT = ['Bricolage Grotesque Medium', 'Bricolage Grotesque']
-const LABEL_TEXT: ExpressionSpecification = ['coalesce', ['get', 'name:es'], ['get', 'name']]
+const BASEMAP_URL = 'mapbox://styles/mapbox/standard'
+const GLYPHS_URL = 'mapbox://fonts/mapbox/{fontstack}/{range}.pbf'
+export const LIGHT_PRESETS: Record<Theme, string> = { light: 'day', dark: 'night' }
+const BORDERS: Record<Theme, string> = { light: '#8A8171', dark: '#7C858A' }
+const BACKDROP: Record<Theme, string> = { light: '#F4F1EA', dark: '#1B1F22' }
+const FOCUS_INK: Record<Theme, string> = { light: '#1B2322', dark: '#F2F1EE' }
 
-const simplifyLabel = (layer: LayerSpecification): LayerSpecification => {
-  if (layer.type !== 'symbol') return layer
-  const { 'icon-image': _icon, ...layout } = layer.layout ?? {}
-  return { ...layer, layout: { ...layout, 'text-font': LABEL_FONT, 'text-field': LABEL_TEXT } }
-}
+type Slot = 'bottom' | 'middle' | 'top'
+
+const glow = ({ type }: LayerSpecification): Record<string, number> =>
+  type === 'symbol'
+    ? { 'icon-emissive-strength': 1, 'text-emissive-strength': 1 }
+    : { [`${type}-emissive-strength`]: 1 }
+
+const placeIn =
+  (slot: Slot) =>
+  (layer: LayerSpecification): LayerSpecification =>
+    ({ ...layer, slot, paint: { ...layer.paint, ...glow(layer) } }) as LayerSpecification
 
 const districtLayer = (theme: Theme): LayerSpecification => ({
   id: 'district-borders',
@@ -61,14 +51,14 @@ const districtLayer = (theme: Theme): LayerSpecification => ({
   'source-layer': 'districts',
   minzoom: 8,
   paint: {
-    'line-color': FLAVORS[theme].boundaries,
+    'line-color': BORDERS[theme],
     'line-width': 1,
     'line-opacity': 0.6,
     'line-dasharray': [3, 2],
   },
 })
 
-export const focusColor = (theme: Theme) => FLAVORS[theme].city_label
+export const focusColor = (theme: Theme) => FOCUS_INK[theme]
 
 const focusLayers = ({ theme, outline, revealed }: StyleOptions): LayerSpecification[] => {
   if (!outline) return []
@@ -78,7 +68,7 @@ const focusLayers = ({ theme, outline, revealed }: StyleOptions): LayerSpecifica
       type: 'fill',
       source: 'focus-mask',
       paint: {
-        'fill-color': FLAVORS[theme].background,
+        'fill-color': BACKDROP[theme],
         'fill-opacity': revealed ? FOCUS_MASK_OPACITY : 0,
         'fill-opacity-transition': { duration: 0 },
         'fill-antialias': false,
@@ -118,22 +108,6 @@ const focusSources = (outline: Outline | null): Record<string, SourceSpecificati
       }
     : {}
 
-const insertBefore = (
-  layers: readonly LayerSpecification[],
-  id: string,
-  added: readonly LayerSpecification[],
-) => {
-  const index = layers.findIndex((layer) => layer.id === id)
-  return index < 0 ? [...layers, ...added] : layers.toSpliced(index, 0, ...added)
-}
-
-const moveBefore = (layers: readonly LayerSpecification[], id: string, moved: string) =>
-  insertBefore(
-    layers.filter((layer) => layer.id !== moved),
-    id,
-    layers.filter((layer) => layer.id === moved),
-  )
-
 const overviewSources = ({
   layer,
   pixelRatio,
@@ -143,37 +117,39 @@ const overviewSources = ({
     ? {
         [overviewSource(layer)]: {
           type: 'raster',
-          url: `pmtiles://${urls.overview}`,
+          url: urls.overview,
           tileSize: OVERVIEW_TILE_PIXELS / (pixelRatio > 1 ? 2 : 1),
         },
       }
     : {}
 
 export const buildMapStyle = (options: StyleOptions): StyleSpecification => {
-  const { theme, urls, outline } = options
-  const base = basemapLayers('basemap', FLAVORS[theme], { lang: 'es' })
-    .filter(({ id }) => !OMITTED_LAYERS.has(id))
-    .map(simplifyLabel)
-  const markers = markerLayers(options)
-  const namesMarkers = LAYERS_WITH_NAMES.includes(options.layer)
-  const ground = moveBefore(base, FIRST_LAYER_ABOVE_ZONES, 'buildings')
-  const withZones = insertBefore(ground, FIRST_LAYER_ABOVE_ZONES, zoneLayers(options))
+  const { theme, basemapTheme = theme, urls, outline } = options
   return {
     version: 8,
+    glyphs: GLYPHS_URL,
+    imports: [
+      {
+        id: BASEMAP_ID,
+        url: BASEMAP_URL,
+        config: {
+          lightPreset: LIGHT_PRESETS[basemapTheme],
+          showPointOfInterestLabels: false,
+          showTransitLabels: false,
+          show3dObjects: false,
+        },
+      },
+    ],
     sources: {
-      basemap: { type: 'vector', url: `pmtiles://${urls.basemap}` },
-      boundaries: { type: 'vector', url: `pmtiles://${urls.boundaries}` },
-      [DETAIL_SOURCE]: { type: 'vector', url: `pmtiles://${urls.detail}` },
+      boundaries: { type: 'vector', url: urls.boundaries },
+      [DETAIL_SOURCE]: { type: 'vector', url: urls.detail },
       ...overviewSources(options),
       ...focusSources(outline),
     },
     layers: [
-      ...insertBefore(withZones, FIRST_LABEL_LAYER, [
-        districtLayer(theme),
-        ...(namesMarkers ? [] : markers),
-        ...focusLayers(options),
-      ]),
-      ...(namesMarkers ? markers : []),
+      ...zoneLayers(options).map(placeIn('bottom')),
+      placeIn('middle')(districtLayer(theme)),
+      ...[...markerLayers(options), ...focusLayers(options)].map(placeIn('top')),
     ],
   }
 }

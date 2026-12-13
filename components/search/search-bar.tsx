@@ -87,7 +87,7 @@ export const SearchBar = () => {
           autoComplete="off"
           spellCheck={false}
           enterKeyHint="search"
-          placeholder="Busca tu distrito, calle o dirección"
+          placeholder="Busca tu calle o distrito"
           maxLength={MAX_ADDRESS_LENGTH}
           aria-expanded={open}
           aria-controls={resultsId}
@@ -103,7 +103,7 @@ export const SearchBar = () => {
             search.type(event.target.value)
           }}
           onKeyDown={handleKeyDown}
-          className="h-full min-w-0 flex-1 rounded-full bg-transparent pr-2 text-base text-ellipsis outline-none placeholder:text-muted-foreground"
+          className="h-full min-w-0 flex-1 rounded-full bg-transparent pr-4 text-base text-ellipsis outline-none placeholder:text-muted-foreground"
         />
         {text && (
           <button

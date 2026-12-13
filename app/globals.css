@@ -22,6 +22,7 @@
   --card-foreground: #1f2423;
   --popover: #ffffff;
   --popover-foreground: #1f2423;
+  --top-chrome: calc(env(safe-area-inset-top) + 8rem);
   --brand-soft: #d5e9e6;
   --brand-ink: #0b5c63;
   --scroll-thumb: #b7cfcd;
@@ -246,6 +247,8 @@
   --animate-sonar: sonar 2.2s ease-out infinite both;
   --animate-stretch: stretch 640ms var(--ease-spring) 160ms both;
   --animate-unroll: unroll 900ms var(--ease-glide) 120ms both;
+  --animate-sweep: sweep 1.3s var(--ease-glide) infinite;
+  --animate-shadow: shadow 1.5s ease-in-out infinite;
   --shadow-float:
     0 0 0 1px var(--hairline), 0 2px 6px rgb(0 0 0 / 0.05), 0 4px 12px rgb(0 0 0 / 0.1);
   --shadow-lift: 0 0 0 1px var(--hairline), 0 6px 20px rgb(0 0 0 / 0.16);
@@ -308,6 +311,53 @@
 @keyframes unroll {
   from {
     clip-path: inset(0 100% 0 0);
+  }
+}
+
+@keyframes sweep {
+  from {
+    translate: -110% 0;
+  }
+
+  to {
+    translate: 220% 0;
+  }
+}
+
+@keyframes shadow {
+  50% {
+    opacity: 0.45;
+    scale: 0.72 1;
+  }
+}
+
+@keyframes bob {
+  50% {
+    translate: 0 -7px;
+  }
+}
+
+@keyframes band-rise {
+  0%,
+  12% {
+    translate: 0 16px;
+  }
+
+  45%,
+  100% {
+    translate: 0 0;
+  }
+}
+
+@keyframes page-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes page-slide {
+  from {
+    translate: var(--slide-offset) 0;
   }
 }
 
@@ -617,6 +667,8 @@
   }
 
   @media (width < 64rem) {
+    max-height: min(86dvh, calc(100dvh - 4.5rem));
+
     &::backdrop {
       background: rgb(0 0 0 / 0.42);
       transition: background 300ms;
@@ -675,27 +727,88 @@
   }
 }
 
-::view-transition-old(root) {
+::view-transition-old(root),
+::view-transition-new(root) {
   animation: none;
 }
 
-::view-transition-new(root) {
+.theme-reveal::view-transition-new(root) {
   animation: theme-reveal 560ms var(--ease-glide);
 }
 
+::view-transition-old(.nav-forward),
+::view-transition-old(.nav-back) {
+  animation:
+    150ms ease-in both page-fade reverse,
+    380ms var(--ease-glide) both page-slide reverse;
+}
+
+::view-transition-new(.nav-forward),
+::view-transition-new(.nav-back) {
+  animation:
+    220ms ease-out 120ms both page-fade,
+    420ms var(--ease-glide) both page-slide;
+}
+
+::view-transition-old(.nav-forward),
+::view-transition-new(.nav-back) {
+  --slide-offset: -48px;
+}
+
+::view-transition-new(.nav-forward),
+::view-transition-old(.nav-back) {
+  --slide-offset: 48px;
+}
+
+::view-transition-group(.morph) {
+  animation-duration: 420ms;
+  animation-timing-function: var(--ease-glide);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-new(root) {
-    animation: none;
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }
 
-.map-popup .maplibregl-popup-content {
+.preloader-mark {
+  animation: bob 1.5s ease-in-out infinite;
+}
+
+.preloader-mark g > path:not(:first-child) {
+  animation: band-rise 1.5s var(--ease-glide) infinite alternate;
+}
+
+.preloader-mark g > path:nth-child(3) {
+  animation-delay: 120ms;
+}
+
+.preloader-mark g > path:nth-child(4) {
+  animation-delay: 240ms;
+}
+
+.map-popup .mapboxgl-popup-content {
   padding: 0;
   border-radius: 1rem;
   background: none;
   box-shadow: none;
 }
 
-.map-popup .maplibregl-popup-tip {
+.map-popup .mapboxgl-popup-tip {
   display: none;
+}
+
+.mapboxgl-ctrl-logo {
+  display: none !important;
+}
+
+.editor-pin {
+  width: 22px;
+  height: 22px;
+  border: 5px solid var(--card);
+  border-radius: 999px;
+  background: var(--brand-ink);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
 }

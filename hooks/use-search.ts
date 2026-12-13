@@ -16,16 +16,10 @@ import {
   type SearchOption,
 } from '@/lib/search-options'
 import { useAddressSearch } from './use-address-search'
-import { useLocate, type LocationStatus } from './use-locate'
+import { LOCATION_MESSAGES, useLocate } from './use-locate'
 import { usePlaceSearch } from './use-place-search'
 
 type Progress = { failed: boolean; searching: boolean; ready: boolean; count: number }
-
-const LOCATION_MESSAGES: Record<LocationStatus, string | null> = {
-  idle: null,
-  locating: 'Buscando tu ubicación',
-  failed: 'No pudimos leer tu ubicación. Dale permiso al navegador o escribe tu distrito.',
-}
 
 const searchMessage = ({ failed, searching, ready, count }: Progress) => {
   if (searching) return 'Buscando direcciones'

@@ -4,7 +4,8 @@ import { clsx } from 'cn/lite'
 import { useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { useMapStore, type SheetSize } from '@/lib/map-store'
 
-const SHEET_HEIGHTS: Record<SheetSize, number> = { peek: 26, half: 48, full: 84 }
+export const PEEK_REST = '7.5rem'
+export const SHEET_HEIGHTS: Record<SheetSize, number> = { peek: 19, half: 52, full: 86 }
 const SIZES = ['peek', 'half', 'full'] as const satisfies readonly SheetSize[]
 const MIN_DRAG_SHARE = 1
 
@@ -49,8 +50,9 @@ export const InfoSheet = ({ children }: { children: ReactNode }) => {
       data-size={size}
       style={{ '--sheet-height': `${height}dvh` }}
       className={clsx(
-        'group/sheet absolute inset-x-0 bottom-0 z-10 flex h-(--sheet-height) flex-col max-h-[calc(100%-0.5rem)] rounded-t-3xl bg-card text-card-foreground shadow-panel md:inset-x-auto md:top-21 md:bottom-auto md:left-6 md:h-auto md:max-h-[calc(100%-6.75rem)] md:w-102 md:overflow-hidden md:rounded-3xl xl:left-10',
+        'group/sheet absolute inset-x-2.5 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-10 flex h-(--sheet-height) flex-col max-h-[calc(100%-var(--top-chrome)-1.25rem)] [interpolate-size:allow-keywords] rounded-3xl bg-card text-card-foreground shadow-panel md:inset-x-auto md:top-21 md:bottom-auto md:left-6 md:h-auto md:max-h-[calc(100%-6.75rem)] lg:max-h-[calc(100%-8.25rem-var(--legend-rest,0px))] md:w-102 md:overflow-hidden xl:left-10',
         drag === 0 && 'transition-[height] duration-500 ease-spring',
+        drag === 0 && size === 'peek' && 'max-md:h-auto',
       )}
     >
       <button
@@ -61,9 +63,9 @@ export const InfoSheet = ({ children }: { children: ReactNode }) => {
         onPointerUp={handleUp}
         onPointerCancel={handleUp}
         onClick={handleClick}
-        className="grid h-7 w-full shrink-0 touch-none place-items-center md:hidden"
+        className="relative grid h-6 w-full shrink-0 touch-none place-items-center after:absolute after:inset-x-0 after:-top-4 after:h-11 md:hidden"
       >
-        <span className="h-1 w-9 rounded-full bg-input" />
+        <span className="h-1 w-10 rounded-full bg-input" />
       </button>
       {children}
     </main>

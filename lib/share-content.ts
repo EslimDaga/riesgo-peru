@@ -41,7 +41,6 @@ export const placeSubject = (layer: LayerId, place: PlaceProfile): ShareSubject 
       meter: isZoned(layer) && summary.level ? { layer, level: summary.level } : null,
       breakdown: isZoned(layer) && summary.levels ? { layer, summary: summary.levels } : null,
       note: placeNote(layer, summary),
-      hasPin: false,
     },
   }
 }
@@ -63,7 +62,6 @@ export const pointSubject = (
       meter: isZoned(layer) && level ? { layer, level } : null,
       breakdown: null,
       note: body,
-      hasPin: true,
     },
   }
 }

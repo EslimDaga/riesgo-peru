@@ -31,14 +31,16 @@ const OptionRow = ({ id, option, group, active, onChoose, onHighlight }: OptionR
     onClick={onChoose}
     onPointerMove={active ? undefined : onHighlight}
     className={clsx(
-      'flex min-h-17 cursor-pointer items-center gap-4 rounded-2xl px-3 py-2 transition-[background-color,scale] duration-150 active:scale-[0.985]',
+      'flex min-h-17 cursor-pointer items-center gap-3 rounded-2xl md:gap-4 px-3 py-2 transition-[background-color,scale] duration-150 active:scale-[0.985]',
       active && 'bg-secondary',
     )}
   >
     <OptionTile kind={option.kind} group={group} />
     <span className="min-w-0">
       <span className="block truncate text-[15px] leading-5 font-semibold">{option.name}</span>
-      <span className="mt-0.5 block truncate text-sm text-muted-foreground">{option.detail}</span>
+      <span className="mt-0.5 line-clamp-3 text-sm text-pretty text-muted-foreground">
+        {option.detail}
+      </span>
     </span>
   </li>
 )

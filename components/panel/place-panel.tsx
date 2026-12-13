@@ -17,7 +17,7 @@ import { mainLevel, type LevelSummary } from '@/lib/level-summary'
 import { useMapStore } from '@/lib/map-store'
 import type { PlaceLayer, PlaceProfile } from '@/lib/places'
 import { placeReports } from '@/lib/reports'
-import { Disclaimer, Evidence } from './evidence'
+import { Disclaimer, Reports, SourceNote, Sources } from './evidence'
 import { Fact } from './fact'
 import { LayerRow } from './layer-row'
 import { PanelBody } from './panel-body'
@@ -33,7 +33,9 @@ const Shares = ({ layer, levels, blocks }: SharesProps) => {
   const { value, label } = placeShare(layer, levels)
   return (
     <VerdictCard layer={layer} level={mainLevel(levels)}>
-      <p className="text-[34px] leading-9 font-bold tracking-tight tabular-nums">{value}</p>
+      <p className="text-[30px] leading-8 font-bold md:text-[34px] md:leading-9 tracking-tight tabular-nums">
+        {value}
+      </p>
       <p className="mt-1 mb-4 text-[15px] leading-5 font-medium text-pretty">{label}</p>
       <LevelBreakdown layer={layer} summary={levels} />
       {blocks && (
@@ -72,7 +74,7 @@ export const PlacePanel = ({ place }: { place: PlaceProfile }) => {
     <>
       <PanelHeader>
         <h1 className="text-xl leading-6 font-bold tracking-tight text-balance">{place.name}</h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-[13px] leading-4.5 text-pretty text-muted-foreground">
           {LAYERS[layer].label}. {place.detail}
         </p>
       </PanelHeader>
@@ -82,7 +84,8 @@ export const PlacePanel = ({ place }: { place: PlaceProfile }) => {
           <Fact icon={Home03Icon} title="¿Y tu casa?">
             Toca el mapa o busca tu dirección para ver un punto exacto.
           </Fact>
-          <Evidence reports={placeReports(layer, place.code)} />
+          <SourceNote />
+          <Reports reports={placeReports(layer, place.code)} />
           <PanelSection title="Otros peligros en este lugar">
             <ul>
               {withoutLayer(SUMMARY_LAYERS, layer).map((id) => (
@@ -97,6 +100,7 @@ export const PlacePanel = ({ place }: { place: PlaceProfile }) => {
               ))}
             </StatTiles>
           </PanelSection>
+          <Sources />
           <Disclaimer />
         </div>
       </PanelBody>

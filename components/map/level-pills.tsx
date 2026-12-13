@@ -1,11 +1,12 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Marker, useMap, type MapRef } from 'react-map-gl/maplibre'
+import { Marker, useMap, type MapRef } from 'react-map-gl/mapbox'
 import { LevelMeter } from '@/components/level-meter'
 import { useZoneAnswer } from '@/hooks/use-point-answer'
 import { levelLabel } from '@/lib/hazard-levels'
 import type { LayerId, ZonedLayerId } from '@/lib/layers'
+import { BASEMAP_ID } from '@/lib/map-style'
 import { useMapStore } from '@/lib/map-store'
 import type { LngLat } from '@/lib/url-state'
 
@@ -17,7 +18,7 @@ const DESKTOP_WIDTH = 768
 const MAX_PILLS = { desktop: 5, mobile: 2 }
 const PILL_SPACING = { x: 230, y: 64 }
 const MARKER_CLEARANCE = 90
-const PLACE_LAYERS = ['places_locality', 'places_subplace']
+const PLACE_LABELS = { featuresetId: 'place-labels', importId: BASEMAP_ID }
 const SAFE_AREA = {
   desktopLeft: 460,
   top: 44,
@@ -55,13 +56,14 @@ const spreadOut = (map: MapRef, places: readonly NamedPlace[]) =>
 
 const readVisiblePlaces = (map: MapRef): NamedPlace[] => {
   if (map.getZoom() < MIN_ZOOM) return []
-  const layers = PLACE_LAYERS.filter((id) => map.getLayer(id))
-  const places = map.queryRenderedFeatures({ layers }).flatMap(({ geometry, properties }) => {
-    const name: unknown = properties.name
-    if (geometry.type !== 'Point' || typeof name !== 'string') return []
-    const [lng = 0, lat = 0] = geometry.coordinates
-    return [{ name, lng, lat }]
-  })
+  const places = map
+    .queryRenderedFeatures({ target: PLACE_LABELS })
+    .flatMap(({ geometry, properties }) => {
+      const name: unknown = properties?.name
+      if (geometry.type !== 'Point' || typeof name !== 'string') return []
+      const [lng = 0, lat = 0] = geometry.coordinates
+      return [{ name, lng, lat }]
+    })
   const candidates = [...new Map(places.map((place) => [place.name, place])).values()].filter(
     (place) => isInClearArea(map, place),
   )

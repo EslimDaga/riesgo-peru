@@ -1,5 +1,5 @@
 import { useEffect, useState, type RefObject } from 'react'
-import type { MapRef } from 'react-map-gl/maplibre'
+import type { MapRef } from 'react-map-gl/mapbox'
 import { traceGradient } from '@/lib/focus'
 import { FOCUS_HALO_OPACITY, FOCUS_MASK_OPACITY, focusColor } from '@/lib/map-style'
 import type { Theme } from '@/lib/theme'

@@ -1,13 +1,16 @@
 'use client'
 
-import { File01Icon } from '@hugeicons/core-free-icons'
+import { Cancel01Icon, File01Icon } from '@hugeicons/core-free-icons'
 import { clsx } from 'cn/lite'
 import Link from 'next/link'
+import { AuthorCredit } from '@/components/author-credit'
 import { LayerIcon } from '@/components/layer-icon'
+import { NAV_FORWARD } from '@/components/page-transition'
 import { Icon } from '@/components/ui/icon'
 import { Slider } from '@/components/ui/slider'
-import { isZoned, LAYER_IDS, LAYERS, type LayerId } from '@/lib/layers'
+import { isFeatured, isZoned, LAYER_IDS, LAYERS, type LayerId } from '@/lib/layers'
 import { useMapStore } from '@/lib/map-store'
+import { ShareButton } from './share-button'
 import { ThemeToggle } from './theme-toggle'
 
 const MIN_OPACITY = 20
@@ -19,11 +22,14 @@ const LayerOption = ({ id, active, onSelect }: LayerOptionProps) => (
     type="button"
     aria-pressed={active}
     onClick={onSelect}
-    className="group flex flex-col items-center gap-2 rounded-2xl py-2 text-center lg:px-1"
+    className={clsx(
+      'group flex min-w-0 flex-col items-center gap-1.5 rounded-2xl py-1.5 text-center lg:gap-2 lg:px-1 lg:py-2',
+      isFeatured(id) && 'lg:hidden',
+    )}
   >
     <span
       className={clsx(
-        'grid size-14 place-items-center rounded-full border transition-[scale,background-color,border-color] duration-250 ease-spring group-hover:scale-108 group-hover:bg-brand-soft group-active:scale-94',
+        'grid size-13 place-items-center lg:size-14 rounded-full border transition-[scale,background-color,border-color] duration-250 ease-spring group-hover:scale-108 group-hover:bg-brand-soft group-active:scale-94',
         active ? 'border-2 border-brand-ink bg-brand-soft' : 'bg-secondary',
       )}
     >
@@ -31,7 +37,7 @@ const LayerOption = ({ id, active, onSelect }: LayerOptionProps) => (
     </span>
     <span
       className={clsx(
-        'text-[13px] leading-4.5 text-balance max-lg:tracking-tight lg:text-sm',
+        'text-[13px] leading-4.5 wrap-anywhere text-balance max-lg:tracking-tight lg:text-sm',
         active && 'font-semibold',
       )}
     >
@@ -69,23 +75,38 @@ export const LayerMenuContent = ({ onClose }: { onClose: () => void }) => {
     onClose()
   }
   return (
-    <div className="py-5 max-lg:pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-      <h2 className="px-2 text-sm text-muted-foreground max-lg:px-3">Todos los mapas</h2>
-      <div className="mt-2 grid grid-cols-4 gap-x-1 gap-y-2 stagger">
+    <div className="pt-3 pb-3 lg:pt-5 max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:pb-5">
+      <div className="flex items-center justify-between px-2 max-lg:px-3">
+        <h2 className="text-sm text-muted-foreground">
+          <span className="lg:hidden">Todos los mapas</span>
+          <span className="max-lg:hidden">Más mapas</span>
+        </h2>
+        <button
+          type="button"
+          aria-label="Cerrar"
+          onClick={onClose}
+          className="grid size-11 place-items-center rounded-full bg-secondary transition-[scale] duration-200 ease-spring active:scale-90 lg:hidden"
+        >
+          <Icon icon={Cancel01Icon} size={19} />
+        </button>
+      </div>
+      <div className="mt-1 grid grid-cols-3 lg:mt-2 gap-x-1 gap-y-1 stagger min-[23rem]:grid-cols-4 lg:gap-y-2">
         {LAYER_IDS.map((id) => (
           <LayerOption key={id} id={id} active={id === layer} onSelect={() => choose(id)} />
         ))}
       </div>
       {isZoned(layer) && <OpacityControl />}
-      <div className="mt-3 flex items-center justify-between border-t pt-3 max-lg:mx-3 lg:hidden">
+      <div className="mt-3 flex items-center gap-2 border-t pt-3 max-lg:mx-3 lg:hidden">
         <Link
           href="/sources"
-          prefetch={false}
-          className="flex h-12 items-center gap-3 px-2 text-[15px] font-semibold"
+          transitionTypes={NAV_FORWARD}
+          className="flex h-11 items-center gap-2.5 rounded-full pr-3 pl-1 text-[15px] font-semibold"
         >
           <Icon icon={File01Icon} size={21} />
           Fuentes
         </Link>
+        <AuthorCredit className="mr-auto" />
+        <ShareButton onShare={onClose} />
         <ThemeToggle />
       </div>
     </div>

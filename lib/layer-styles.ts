@@ -1,4 +1,4 @@
-import type { ExpressionSpecification, LayerSpecification } from 'maplibre-gl'
+import type { ExpressionSpecification, LayerSpecification } from 'mapbox-gl'
 import { LEVEL_COLORS, type LevelColors } from './hazard-levels'
 import {
   hasOverview,
@@ -30,7 +30,7 @@ const INK = { light: '#1B2322', dark: '#F2F1EE' }
 const CARD = { light: '#FFFFFF', dark: '#181B1D' }
 const HALO = { light: '#FFFDF8', dark: '#14171A' }
 
-const LABEL_FONT = ['Bricolage Grotesque Medium', 'Bricolage Grotesque']
+const LABEL_FONT = ['DIN Pro Medium', 'Arial Unicode MS Regular']
 const LAYERS_WITH_GAPS: readonly LayerId[] = ['flood', 'landslide']
 
 const colorByLevel = (colors: LevelColors): ExpressionSpecification => [

@@ -54,7 +54,7 @@ test('finds an address and flies to it', async ({ page }) => {
   await search(page).fill('av larco 345')
   await page.getByRole('option', { name: /Larco 345/ }).click()
   await expect(page.getByText(/Avenida José Larco 345\. Distrito de Miraflores/)).toBeVisible()
-  await expect(page).toHaveURL(/map=-12\.1\d+,-77\.0\d+,14\.5.*point=-12\.1209,-77\.0288/)
+  await expect(page).toHaveURL(/map=-12\.1\d+,-77\.0\d+,16\.5.*point=-12\.1209,-77\.0288/)
 })
 
 test('goes to an address with the keyboard and remembers it', async ({ page }) => {
@@ -292,7 +292,7 @@ test('answers when the map is clicked', async ({ page, isMobile }) => {
   const map = page.getByRole('region', { name: 'Mapa de peligros del Perú' })
   await map.waitFor()
   await page.waitForLoadState('networkidle')
-  await map.click({ position: isMobile ? { x: 200, y: 260 } : { x: 800, y: 420 } })
+  await map.click({ position: isMobile ? { x: 240, y: 330 } : { x: 800, y: 420 } })
   await expect(page.getByRole('button', { name: 'Compartir', exact: true })).toBeVisible()
   await expect(page).toHaveURL(/point=/)
 })
@@ -320,4 +320,35 @@ test('respects reduced motion', async ({ page }) => {
   await search(page).fill('tinguina')
   await page.getByRole('option', { name: /La Tinguiña/ }).click()
   await expect(page).toHaveURL(/map=-14\.\d+,-75\.\d+,1[0-9.]+.*place=\d{6}/)
+})
+
+test('explains the map in a dialog with its sources', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Cómo leer este mapa' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Cómo leer este mapa' })
+  await expect(dialog.getByText('Punto crítico de río')).toBeVisible()
+  await expect(dialog.getByText(/Descargado el/).first()).toBeVisible()
+  await expect(dialog.getByRole('link', { name: '© Mapbox' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+})
+
+test('reframes the map of the image before sharing it', async ({ page }) => {
+  await page.goto('/?place=110101')
+  await page.getByRole('button', { name: 'Compartir', exact: true }).click()
+  await page.getByRole('button', { name: 'Ajustar el mapa' }).click()
+  await expect(page.getByRole('application')).toBeVisible()
+  await page.getByRole('button', { name: 'Acercar la imagen' }).click()
+  await page.getByRole('button', { name: 'Usar encuadre' }).click()
+  await expect(page.getByRole('link', { name: 'Descargar' })).toBeVisible({ timeout: 30_000 })
+  await page.getByRole('button', { name: 'Restablecer' }).click()
+  await expect(page.getByRole('button', { name: 'Restablecer' })).toBeHidden()
+})
+
+test('credits the author with a link to their profile', async ({ page, isMobile }) => {
+  await page.goto('/')
+  if (isMobile) await openLayerMenu(page)
+  await expect(page.locator('a[href="https://x.com/eslimdaga"]:visible')).toHaveAccessibleName(
+    /Hecho por Eslim/,
+  )
 })

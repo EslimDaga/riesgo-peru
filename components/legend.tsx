@@ -14,23 +14,25 @@ import {
 import { SOIL_COLORS, SOIL_LABELS } from '@/lib/soils'
 import { LevelMeter } from './level-meter'
 
-type Key = { label: string; shape: string; color?: string; text?: string }
+export type Key = { label: string; shape: string; color?: string; text?: string; detail?: string }
 
 const DOT = 'rounded-full bg-(--key)'
 const LINE = 'h-1 w-5 rounded-full bg-(--key)'
 
 const GAP_KEY: Key = {
   label: 'Sin datos',
+  detail: 'Distritos donde la fuente casi no marcó zonas. No significa que sean seguros.',
   shape: 'h-3 w-4 rounded-[3px] border border-muted-foreground bg-hatch',
 }
 
 const CRITICAL_KEY: Key = {
   label: 'Zona crítica',
+  detail: 'Lugar que INGEMMET identificó como zona crítica.',
   shape: 'h-3 w-3.5 bg-(--key) [clip-path:polygon(50%_0,100%_100%,0_100%)]',
   color: themed(CRITICAL_COLOR),
 }
 
-const SOIL_KEYS: readonly Key[] = BASE_LEVELS.map((level) => ({
+export const SOIL_KEYS: readonly Key[] = BASE_LEVELS.map((level) => ({
   label: SOIL_LABELS[level],
   shape: 'h-3 w-4 rounded-[3px] bg-(--key)',
   color: themed({ light: SOIL_COLORS.light[level], dark: SOIL_COLORS.dark[level] }),
@@ -49,9 +51,15 @@ const KEYS: Partial<Record<LayerId, readonly Key[]>> = {
   ],
   flood: [
     GAP_KEY,
-    { label: 'Caso registrado', shape: `size-3 ${DOT}`, color: themed(MARKER_COLORS.flood) },
+    {
+      label: 'Caso registrado',
+      detail: 'Un evento que INGEMMET inspeccionó y registró.',
+      shape: `size-3 ${DOT}`,
+      color: themed(MARKER_COLORS.flood),
+    },
     {
       label: 'Punto crítico de río',
+      detail: 'Tramo de río que ANA identificó como crítico.',
       shape: 'size-3 rounded-full border-2 border-(--key)',
       color: themed(MARKER_COLORS['river-points']),
     },
@@ -61,6 +69,7 @@ const KEYS: Partial<Record<LayerId, readonly Key[]>> = {
     GAP_KEY,
     {
       label: 'Caso registrado',
+      detail: 'Un evento que INGEMMET inspeccionó y registró.',
       shape: `size-3 ${DOT}`,
       color: themed(MARKER_COLORS['landslide-records']),
     },
@@ -92,7 +101,7 @@ const SINGLE_COLORS: Partial<Record<LayerId, string>> = {
 
 const itemStyles = 'flex items-center gap-1.5 whitespace-nowrap'
 
-const Swatch = ({ shape, color, text }: Omit<Key, 'label'>) => (
+export const Swatch = ({ shape, color, text }: Omit<Key, 'label'>) => (
   <span className={shape} style={color ? ({ '--key': color } as CSSProperties) : undefined}>
     {text}
   </span>
@@ -126,6 +135,13 @@ const SoilKeys = () => (
     </ul>
   </div>
 )
+
+export const keysOf = (layer: LayerId): readonly Key[] => {
+  const singleColor = SINGLE_COLORS[layer]
+  if (singleColor)
+    return [{ label: LAYERS[layer].title, shape: `size-3 ${DOT}`, color: singleColor }]
+  return KEYS[layer] ?? []
+}
 
 export const Legend = ({ className }: { className?: string }) => {
   const layer = useMapStore((state) => state.layer)
