@@ -17,7 +17,7 @@ const HomePage = async () => {
   return (
     <AppProviders manifest={await readManifest()}>
       <PageTransition>
-        <div className="relative flex h-dvh flex-col overflow-hidden">
+        <div data-map-page className="fixed inset-0 flex flex-col overflow-hidden overscroll-none">
           <SiteHeader />
           <MapShell />
         </div>

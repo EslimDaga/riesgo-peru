@@ -412,6 +412,13 @@
     @apply border-border;
   }
 
+  html:has([data-map-page]),
+  html:has([data-map-page]) body {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
   body {
     @apply bg-background font-sans text-foreground antialiased;
   }
