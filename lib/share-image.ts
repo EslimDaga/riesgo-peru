@@ -1,18 +1,19 @@
-import { HAZARD_LEVELS, LEVEL_COLORS, levelLabel, SCALES, type HazardLevel } from './hazard-levels'
-import type { ZonedHazardId } from './hazards'
+import { BRAND_INK } from './brand'
+import { levelColor, levelLabel, levelsOf, SCALES, type HazardLevel } from './hazard-levels'
+import type { ZonedLayerId } from './layers'
 import { formatPercent, levelShares, unmarkedShare, type LevelSummary } from './level-summary'
 import type { Theme } from './theme'
 
 export const IMAGE_SIZE = { width: 1080, height: 1350 }
 export const MAP_FRAME = { left: 40, top: 200, width: 1000, height: 820 }
 
-export type Meter = { hazard: ZonedHazardId; level: HazardLevel }
+export type Meter = { layer: ZonedLayerId; level: HazardLevel }
 
 export type ShareImageContent = {
   title: string
   detail: string
   meter: Meter | null
-  breakdown: { hazard: ZonedHazardId; summary: LevelSummary } | null
+  breakdown: { layer: ZonedLayerId; summary: LevelSummary } | null
   note: string | null
   source: string
   hasPin: boolean
@@ -23,11 +24,11 @@ type Context = OffscreenCanvasRenderingContext2D
 const COLORS = {
   light: {
     surface: '#FFFFFF',
-    ink: '#1B2322',
-    muted: '#5A6461',
-    line: '#E4E1D8',
+    ink: '#1F2423',
+    muted: '#5E6563',
+    line: '#E4E5E1',
     off: '#DAD8D2',
-    brand: '#0B5C63',
+    brand: BRAND_INK.light,
   },
   dark: {
     surface: '#181B1D',
@@ -35,7 +36,7 @@ const COLORS = {
     muted: '#ABB0B3',
     line: '#33393D',
     off: '#454C51',
-    brand: '#7FD3D3',
+    brand: BRAND_INK.dark,
   },
 }
 
@@ -75,16 +76,16 @@ const fillRounded = (
 const drawMeter = (
   context: Context,
   theme: Theme,
-  { hazard, level }: Meter,
+  { layer, level }: Meter,
   [left, top]: readonly [number, number],
   size: number,
 ) =>
-  HAZARD_LEVELS.forEach((bar, index) => {
-    const height = size * (0.35 + index * 0.215)
-    context.fillStyle = bar <= level ? LEVEL_COLORS[hazard][theme][level] : COLORS[theme].off
+  levelsOf(layer).forEach((bar, index, { length }) => {
+    const height = size * (0.35 + (index * 0.65) / (length - 1))
+    context.fillStyle = bar <= level ? levelColor(layer, theme, level) : COLORS[theme].off
     fillRounded(
       context,
-      [left + index * size * 0.36, top + size - height, size * 0.29, height],
+      [left + (index * size * 1.44) / length, top + size - height, (size * 1.16) / length, height],
       size * 0.08,
     )
   })
@@ -136,7 +137,7 @@ const drawShare = (
   { share, label }: { share: number; label: string },
 ) => {
   context.fillStyle = COLORS[theme].ink
-  setFont(context, 700, 36)
+  fitFont(context, formatPercent(share), 700, 36, width)
   context.fillText(formatPercent(share), left, SUMMARY_TOP + 82)
   context.fillStyle = COLORS[theme].muted
   fitFont(context, label, 500, 26, width)
@@ -146,12 +147,13 @@ const drawShare = (
 const drawBreakdown = (
   context: Context,
   theme: Theme,
-  { hazard, summary }: NonNullable<ShareImageContent['breakdown']>,
+  { layer, summary }: NonNullable<ShareImageContent['breakdown']>,
 ) => {
   const { off } = COLORS[theme]
   const width = IMAGE_SIZE.width - MARGIN * 2
   const levels = levelShares(summary)
-  const column = width / (levels.length + 1)
+  const unmarked = unmarkedShare(summary)
+  const column = width / (levels.length + (unmarked > 0 ? 1 : 0))
   context.save()
   context.beginPath()
   context.roundRect(MARGIN, SUMMARY_TOP, width, 26, 13)
@@ -159,21 +161,21 @@ const drawBreakdown = (
   context.fillStyle = off
   context.fillRect(MARGIN, SUMMARY_TOP, width, 26)
   levels.reduce((left, { level, share }) => {
-    context.fillStyle = LEVEL_COLORS[hazard][theme][level]
+    context.fillStyle = levelColor(layer, theme, level)
     context.fillRect(left, SUMMARY_TOP, (width * share) / 100, 26)
     return left + (width * share) / 100
   }, MARGIN)
   context.restore()
   levels.toReversed().forEach(({ level, share }, index) => {
     const left = MARGIN + index * column
-    drawMeter(context, theme, { hazard, level }, [left, SUMMARY_TOP + 58], 38)
-    drawShare(context, theme, left + 66, column - 80, { share, label: levelLabel(hazard, level) })
+    drawMeter(context, theme, { layer, level }, [left, SUMMARY_TOP + 58], 38)
+    drawShare(context, theme, left + 66, column - 80, { share, label: levelLabel(layer, level) })
   })
-  const unmarkedLeft = MARGIN + levels.length * column
-  drawShare(context, theme, unmarkedLeft, column, {
-    share: unmarkedShare(summary),
-    label: SCALES[hazard].unmarked,
-  })
+  if (unmarked > 0)
+    drawShare(context, theme, MARGIN + levels.length * column, column, {
+      share: unmarked,
+      label: SCALES[layer].unmarked,
+    })
 }
 
 const drawNote = (context: Context, theme: Theme, note: string) => {

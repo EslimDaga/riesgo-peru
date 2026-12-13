@@ -11,7 +11,7 @@ export const HAZARD_GROUPS = [
 ] as const
 
 export type LayerGroup = (typeof HAZARD_GROUPS)[number] | 'boundaries'
-export type Producer = 'INGEMMET' | 'ANA' | 'SENAMHI' | 'IGP'
+export type Producer = 'INGEMMET' | 'ANA' | 'SENAMHI' | 'IGP' | 'CISMID-UNI'
 
 type LayerBase = {
   id: string
@@ -23,13 +23,31 @@ type LayerBase = {
 }
 
 export type ArcgisLayer = LayerBase & { kind: 'arcgis'; fields?: readonly string[] }
-export type WfsLayer = LayerBase & { kind: 'wfs'; typeName: string }
-export type LayerSource = ArcgisLayer | WfsLayer
+export type WfsLayer = LayerBase & {
+  kind: 'wfs'
+  typeName: string
+  filter?: string
+  pageSize?: number
+}
+export type RasterLayer = LayerBase & {
+  kind: 'raster'
+  sublayer: number
+  box: readonly [west: number, south: number, east: number, north: number]
+  cell: number
+}
+export type GeoPdfLayer = LayerBase & {
+  kind: 'geo-pdf'
+  groups: RegExp
+  colors: Readonly<Record<string, string>>
+  count: number
+}
+export type LayerSource = ArcgisLayer | WfsLayer | RasterLayer | GeoPdfLayer
 
 const INGEMMET_ROOT = 'https://geocatmin.ingemmet.gob.pe/arcgis/rest/services'
 const ANA_ROOT = 'https://geosnirh.ana.gob.pe/server/rest/services/P%C3%BAblico'
 const SENAMHI_WFS = 'https://idesep.senamhi.gob.pe/geoserver/ows'
 const IGP_ROOT = 'https://ide.igp.gob.pe/arcgis/rest/services'
+const IGP_CATALOGS = 'https://ide.igp.gob.pe/geoserver'
 
 const ingemmet = (
   id: string,
@@ -65,6 +83,26 @@ const senamhi = (id: string, group: LayerGroup, name: string, typeName: string):
   url: SENAMHI_WFS,
   typeName,
 })
+
+const igpCatalog = (
+  id: string,
+  name: string,
+  workspace: string,
+  table: string,
+  filter?: string,
+): WfsLayer => ({
+  kind: 'wfs',
+  id: `igp-${id}`,
+  group: 'earthquake_tsunami',
+  producer: 'IGP',
+  name,
+  url: `${IGP_CATALOGS}/${workspace}/wfs`,
+  typeName: `${workspace}:${table}`,
+  pageSize: 500,
+  ...(filter ? { filter } : {}),
+})
+
+const SEISMIC_HAZARD = `${IGP_ROOT}/monitoreocensis/PeligroSismico/MapServer`
 
 const FLOOD = 'SERV_SUSCEPTIBILIDAD_INUNDACION_FLUVIAL_MIL1/MapServer'
 const LANDSLIDE = 'SERV_SUSCEPTIBLE_MOV_MASA_REGIONAL/MapServer'
@@ -112,6 +150,81 @@ export const LAYERS: readonly LayerSource[] = [
     url: `${IGP_ROOT}/monitoreocensis/SismosReportados/MapServer/0`,
     live: true,
   },
+  {
+    kind: 'arcgis',
+    id: 'igp-shaking-contours',
+    group: 'earthquake_tsunami',
+    producer: 'IGP',
+    name: 'Aceleración del suelo en 500 años',
+    url: `${SEISMIC_HAZARD}/0`,
+  },
+  {
+    kind: 'raster',
+    id: 'igp-plate-coupling',
+    group: 'earthquake_tsunami',
+    producer: 'IGP',
+    name: 'Acoplamiento sísmico',
+    url: SEISMIC_HAZARD,
+    sublayer: 3,
+    box: [-82.4, -19.4, -69.8, -2.1],
+    cell: 0.02,
+  },
+  {
+    kind: 'arcgis',
+    id: 'igp-city-soils',
+    group: 'earthquake_tsunami',
+    producer: 'IGP',
+    name: 'Zonificación sísmica de ciudades',
+    url: `${IGP_ROOT}/cienciastierrasolida/EstudiosZonificacion/MapServer/9`,
+    fields: ['objectid', 'zona', 'ciudad', 'departamen', 'fecha'],
+  },
+  {
+    kind: 'geo-pdf',
+    id: 'cismid-lima-soils',
+    group: 'earthquake_tsunami',
+    producer: 'CISMID-UNI',
+    name: 'Microzonificación sísmica de Lima',
+    url: 'https://www.cismid.uni.edu.pe/wp-content/uploads/2026/07/Mapa_Microzonificacion.pdf',
+    groups: /^Map_/,
+    colors: {
+      '0.20392 0.72941 0': 'I',
+      '1 1 0.7451': 'II',
+      '1 0.74902 0': 'III',
+      '1 0 0': 'IV',
+      '1 0.16078 0.8902': 'V',
+    },
+    count: 363,
+  },
+  {
+    kind: 'geo-pdf',
+    id: 'cismid-lima-damage',
+    group: 'earthquake_tsunami',
+    producer: 'CISMID-UNI',
+    name: 'Riesgo sísmico de Lima por manzana',
+    url: 'https://www.cismid.uni.edu.pe/wp-content/uploads/2026/06/R01_RIESGO_SISMICO_LIMA_A0-ultimo.pdf',
+    groups: / - 20\d\d$/,
+    colors: {
+      '0.14902 0.45098 0': 'I',
+      '0.33333 1 0': 'II',
+      '1 1 0': 'III',
+      '1 0.66667 0': 'IV',
+      '1 0 0': 'V',
+    },
+    count: 86_826,
+  },
+  igpCatalog(
+    'historic-earthquakes',
+    'Catálogo sísmico histórico',
+    'CTS_sismohistorico',
+    'catalogo_historico',
+  ),
+  igpCatalog(
+    'great-earthquakes',
+    'Sismos de magnitud 7 o más desde 1960',
+    'CTS_sismoinstrumental',
+    'catalogo_instrumental',
+    'magnitud>=7',
+  ),
   ingemmet('faults', 'neotectonics', 'Fallas neotectónicas', `${NEOTECTONICS}/1`),
   ingemmet(
     'vertical-motion-coast',

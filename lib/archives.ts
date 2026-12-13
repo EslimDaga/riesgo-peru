@@ -1,9 +1,18 @@
 import { PMTiles, type RangeResponse } from 'pmtiles'
 import { tilesUrl } from './data-url'
 import { waitWhileFlying } from './flight'
-import type { HazardId } from './hazards'
+import type { LayerId } from './layers'
 import type { Manifest } from './manifest'
-import { queryDistrict, queryHazard, queryZone, type ReadLayer } from './point-query'
+import {
+  locateMarker,
+  queryDistrict,
+  queryLayer,
+  queryZone,
+  readDetails,
+  type DrawnMarker,
+  type NearbyMarker,
+  type ReadLayer,
+} from './point-query'
 import { createRecentCache } from './recent-cache'
 import { createTileReader } from './tile-reader'
 import type { LngLat } from './url-state'
@@ -58,8 +67,14 @@ const readerOf = ({ boundaries, flood, landslide, hazards }: Manifest['files']):
 export const readDistrict = (files: Manifest['files'], point: LngLat) =>
   queryDistrict(point, readerOf(files))
 
-export const readHazard = (files: Manifest['files'], hazard: HazardId, point: LngLat) =>
-  queryHazard(hazard, point, readerOf(files))
+export const readLayerAnswer = (files: Manifest['files'], layer: LayerId, point: LngLat) =>
+  queryLayer(layer, point, readerOf(files))
 
-export const readZone = (files: Manifest['files'], hazard: HazardId, point: LngLat) =>
-  queryZone(hazard, point, readerOf(files))
+export const readZone = (files: Manifest['files'], layer: LayerId, point: LngLat) =>
+  queryZone(layer, point, readerOf(files))
+
+export const findMarkerPosition = (files: Manifest['files'], marker: DrawnMarker) =>
+  locateMarker(marker, readerOf(files))
+
+export const readMarkerDetails = (files: Manifest['files'], marker: NearbyMarker) =>
+  readDetails(marker, readerOf(files))

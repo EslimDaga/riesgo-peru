@@ -1,28 +1,23 @@
 'use client'
 
 import { Cancel01Icon } from '@hugeicons/core-free-icons'
-import { LevelMeter } from '@/components/level-meter'
+import type { ReactNode } from 'react'
+import { LayerTile } from '@/components/layer-tile'
 import { Icon } from '@/components/ui/icon'
-import type { HazardLevel } from '@/lib/hazard-levels'
 import { useMapStore } from '@/lib/map-store'
 
-type PanelHeaderProps = { title: string; detail: string; level?: HazardLevel | null }
-
-export const PanelHeader = ({ title, detail, level = null }: PanelHeaderProps) => {
-  const hazard = useMapStore((state) => state.hazard)
+export const PanelHeader = ({ children }: { children: ReactNode }) => {
+  const layer = useMapStore((state) => state.layer)
   const clearSelection = useMapStore((state) => state.clearSelection)
   return (
-    <div className="flex items-start justify-between gap-3">
-      <div className="min-w-0">
-        {level && <LevelMeter animated hazard={hazard} level={level} className="mb-2 h-7 w-9" />}
-        <h1 className="text-[26px] leading-8 font-semibold tracking-tight text-balance">{title}</h1>
-        <p className="mt-1 text-base text-muted-foreground">{detail}</p>
-      </div>
+    <div className="flex shrink-0 items-center gap-3 px-5 pb-3.5 md:px-6 md:pt-5">
+      <LayerTile id={layer} />
+      <div className="min-w-0 flex-1">{children}</div>
       <button
         type="button"
         aria-label="Cerrar"
         onClick={clearSelection}
-        className="grid size-11 shrink-0 place-items-center rounded-full bg-secondary transition-[scale,background-color] duration-200 ease-spring hover:bg-border active:scale-90"
+        className="grid size-11 shrink-0 place-items-center self-start rounded-full bg-secondary transition-[scale,background-color] duration-200 ease-spring hover:bg-border active:scale-90"
       >
         <Icon icon={Cancel01Icon} size={19} />
       </button>

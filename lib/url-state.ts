@@ -1,18 +1,13 @@
-import { isHazardId, type HazardId } from './hazards.ts'
+import { isLayerId, type LayerId } from './layers.ts'
 
 export type LngLat = { lng: number; lat: number }
 export type MapView = LngLat & { zoom: number }
-
-export const LAYER_IDS = ['zones', 'markers', 'tsunami'] as const
-
-export type LayerId = (typeof LAYER_IDS)[number]
 
 export type UrlState = {
   view: MapView | null
   point: LngLat | null
   place: string | null
-  hazard: HazardId
-  layers: readonly LayerId[]
+  layer: LayerId
   opacity: number
 }
 
@@ -23,8 +18,7 @@ export const DEFAULT_URL_STATE: UrlState = {
   view: null,
   point: null,
   place: null,
-  hazard: 'flood',
-  layers: LAYER_IDS,
+  layer: 'flood',
   opacity: 66,
 }
 
@@ -51,15 +45,7 @@ const parseView = (value: string | null): MapView | null => {
 
 const parsePlace = (value: string | null) => (value && PLACE_CODE.test(value) ? value : null)
 
-const parseHazard = (value: string | null) => (isHazardId(value) ? value : DEFAULT_URL_STATE.hazard)
-
-const parseLayers = (value: string | null): readonly LayerId[] => {
-  if (value === null) return DEFAULT_URL_STATE.layers
-  if (value === '') return []
-  const requested = value.split(',')
-  const layers = LAYER_IDS.filter((id) => requested.includes(id))
-  return layers.length > 0 ? layers : DEFAULT_URL_STATE.layers
-}
+const parseLayer = (value: string | null) => (isLayerId(value) ? value : DEFAULT_URL_STATE.layer)
 
 const parseOpacity = (value: string | null): number => {
   const [opacity] = parseNumbers(value, 1) ?? []
@@ -72,21 +58,19 @@ export const parseUrlState = (params: URLSearchParams): UrlState => ({
   view: parseView(params.get('map')),
   point: parsePoint(params.get('point')),
   place: parsePlace(params.get('place')),
-  hazard: parseHazard(params.get('hazard')),
-  layers: parseLayers(params.get('layers')),
+  layer: parseLayer(params.get('layer') ?? params.get('hazard')),
   opacity: parseOpacity(params.get('opacity')),
 })
 
 const round = (value: number, digits: number) => Number(value.toFixed(digits))
 
 export const serializeUrlState = (state: UrlState): string => {
-  const { view, point, place, hazard, layers, opacity } = state
+  const { view, point, place, layer, opacity } = state
   return [
-    hazard !== DEFAULT_URL_STATE.hazard && `hazard=${hazard}`,
+    layer !== DEFAULT_URL_STATE.layer && `layer=${layer}`,
     view && `map=${round(view.lat, 5)},${round(view.lng, 5)},${round(view.zoom, 2)}`,
     point && `point=${round(point.lat, 5)},${round(point.lng, 5)}`,
     place && `place=${place}`,
-    layers.length < LAYER_IDS.length && `layers=${layers.join()}`,
     opacity !== DEFAULT_URL_STATE.opacity && `opacity=${opacity}`,
   ]
     .filter(Boolean)

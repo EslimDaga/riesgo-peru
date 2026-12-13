@@ -2,12 +2,12 @@ import { useQuery } from '@tanstack/react-query'
 import { useManifest } from '@/components/app-providers'
 import { formatDate, joinNames } from '@/lib/format'
 import type { Manifest } from '@/lib/manifest'
-import { layersOf, producersOf } from '@/lib/manifest-layers'
-import type { HazardId } from '@/lib/hazards'
+import { producersOf, sourcesOf } from '@/lib/manifest-sources'
+import type { LayerId } from '@/lib/layers'
 import { useMapStore } from '@/lib/map-store'
 import { queryClient } from '@/lib/query-client'
 import { placeSubject, pointSubject } from '@/lib/share-content'
-import { useDistrict, useHazardAnswer } from './use-point-answer'
+import { useDistrict, useLayerAnswer } from './use-point-answer'
 import { useTheme } from './use-theme'
 
 export type ShareImage = { file: File; url: string; title: string }
@@ -19,32 +19,32 @@ const toFileName = (slug: string) =>
     .toLowerCase()
     .replace(/\s+/g, '-')
 
-const describeSource = (manifest: Manifest, hazard: HazardId) => {
-  const latest = layersOf(manifest, hazard)
+const describeSource = (manifest: Manifest, layer: LayerId) => {
+  const latest = sourcesOf(manifest, layer)
     .map(({ retrievedAt }) => retrievedAt)
     .toSorted()
     .at(-1)
-  const producers = joinNames(producersOf(manifest, hazard))
+  const producers = joinNames(producersOf(manifest, layer))
   return `Fuente: ${producers}, ${formatDate(latest ?? '')}. Mapa: © OpenStreetMap`
 }
 
 export const useShareImage = () => {
   const manifest = useManifest()
   const theme = useTheme()
-  const { hazard, place, point, address, layers, opacity } = useMapStore()
+  const { layer, place, point, address, opacity } = useMapStore()
   const { data: district } = useDistrict(point)
-  const { data: answer } = useHazardAnswer(hazard, point)
+  const { data: answer } = useLayerAnswer(layer, point)
 
   const subject =
     point && answer && district !== undefined
-      ? pointSubject(hazard, { point, address, district, answer })
+      ? pointSubject(layer, { point, address, district, answer })
       : place && !point
-        ? placeSubject(hazard, place)
+        ? placeSubject(layer, place)
         : null
 
   return useQuery(
     {
-      queryKey: ['image', subject?.slug, theme, layers, opacity],
+      queryKey: ['image', subject?.slug, theme, opacity],
       enabled: subject !== null,
       gcTime: 0,
       queryFn: async (): Promise<ShareImage> => {
@@ -58,8 +58,7 @@ export const useShareImage = () => {
           frame: subject.frame,
           style: {
             theme,
-            hazard,
-            layers,
+            layer,
             opacity,
             outline: point ? null : (place?.outline ?? null),
             revealed: true,
@@ -67,7 +66,7 @@ export const useShareImage = () => {
           width: MAP_FRAME.width,
           height: MAP_FRAME.height,
         })
-        const source = describeSource(manifest, hazard)
+        const source = describeSource(manifest, layer)
         const blob = await composeShareImage(theme, map, { ...subject.content, source })
         map.close()
         const file = new File([blob], toFileName(subject.slug), { type: blob.type })

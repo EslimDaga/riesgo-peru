@@ -4373,10 +4373,10 @@
       "description": null,
       "copyright": null,
       "geometryType": "esriGeometryPoint",
-      "count": 861,
+      "count": 862,
       "idRange": {
         "min": 3,
-        "max": 2517
+        "max": 2518
       },
       "fields": [
         {
@@ -4679,6 +4679,1559 @@
         "type": "uniqueValue",
         "fieldDelimiter": ","
       }
+    },
+    {
+      "id": "igp-shaking-contours",
+      "group": "earthquake_tsunami",
+      "producer": "IGP",
+      "name": "Aceleración del suelo en 500 años",
+      "sourceUrl": "https://ide.igp.gob.pe/arcgis/rest/services/monitoreocensis/PeligroSismico/MapServer/0",
+      "license": "no confirmada",
+      "sourceName": "Periodo_retorno_500",
+      "description": null,
+      "copyright": null,
+      "geometryType": "esriGeometryPolyline",
+      "count": 66,
+      "idRange": {
+        "min": 1,
+        "max": 66
+      },
+      "fields": [
+        {
+          "name": "objectid",
+          "type": "esriFieldTypeOID",
+          "alias": "objectid"
+        },
+        {
+          "name": "id",
+          "type": "esriFieldTypeInteger",
+          "alias": "ID"
+        },
+        {
+          "name": "contour",
+          "type": "esriFieldTypeDouble",
+          "alias": "CONTOUR"
+        },
+        {
+          "name": "prueba",
+          "type": "esriFieldTypeString",
+          "alias": "PRUEBA"
+        },
+        {
+          "name": "shape",
+          "type": "esriFieldTypeGeometry",
+          "alias": "shape"
+        },
+        {
+          "name": "st_length(shape)",
+          "type": "esriFieldTypeDouble",
+          "alias": "st_length(shape)"
+        }
+      ],
+      "renderer": {
+        "symbol": {
+          "color": [
+            178,
+            178,
+            178,
+            255
+          ],
+          "width": 1,
+          "style": "esriSLSSolid",
+          "type": "esriSLS"
+        },
+        "type": "simple"
+      }
+    },
+    {
+      "id": "igp-plate-coupling",
+      "group": "earthquake_tsunami",
+      "producer": "IGP",
+      "name": "Acoplamiento sísmico",
+      "sourceUrl": "https://ide.igp.gob.pe/arcgis/rest/services/monitoreocensis/PeligroSismico/MapServer",
+      "license": "no confirmada",
+      "sourceName": "3",
+      "description": null,
+      "copyright": null,
+      "geometryType": "cell",
+      "count": 61366,
+      "idRange": null,
+      "fields": [
+        {
+          "name": "color",
+          "type": "string"
+        }
+      ],
+      "renderer": null
+    },
+    {
+      "id": "igp-city-soils",
+      "group": "earthquake_tsunami",
+      "producer": "IGP",
+      "name": "Zonificación sísmica de ciudades",
+      "sourceUrl": "https://ide.igp.gob.pe/arcgis/rest/services/cienciastierrasolida/EstudiosZonificacion/MapServer/9",
+      "license": "no confirmada",
+      "sourceName": "zonificacion",
+      "description": null,
+      "copyright": null,
+      "geometryType": "esriGeometryPolygon",
+      "count": 552,
+      "idRange": {
+        "min": 1,
+        "max": 552
+      },
+      "fields": [
+        {
+          "name": "zona",
+          "type": "esriFieldTypeString",
+          "alias": "zona"
+        },
+        {
+          "name": "metadata",
+          "type": "esriFieldTypeString",
+          "alias": "metadata"
+        },
+        {
+          "name": "shape",
+          "type": "esriFieldTypeGeometry",
+          "alias": "shape"
+        },
+        {
+          "name": "ciudad",
+          "type": "esriFieldTypeString",
+          "alias": "ciudad"
+        },
+        {
+          "name": "st_area(shape)",
+          "type": "esriFieldTypeDouble",
+          "alias": "st_area(shape)"
+        },
+        {
+          "name": "st_length(shape)",
+          "type": "esriFieldTypeDouble",
+          "alias": "st_length(shape)"
+        },
+        {
+          "name": "fecha",
+          "type": "esriFieldTypeInteger",
+          "alias": "fecha"
+        },
+        {
+          "name": "archivo",
+          "type": "esriFieldTypeString",
+          "alias": "archivo"
+        },
+        {
+          "name": "leyenda",
+          "type": "esriFieldTypeString",
+          "alias": "leyenda"
+        },
+        {
+          "name": "departamen",
+          "type": "esriFieldTypeString",
+          "alias": "departamen"
+        },
+        {
+          "name": "objectid",
+          "type": "esriFieldTypeOID",
+          "alias": "objectid_1"
+        },
+        {
+          "name": "color",
+          "type": "esriFieldTypeString",
+          "alias": "color"
+        }
+      ],
+      "renderer": {
+        "uniqueValueGroups": [
+          {
+            "heading": "zona",
+            "classes": [
+              {
+                "symbol": {
+                  "outline": {
+                    "color": [
+                      115,
+                      0,
+                      0,
+                      255
+                    ],
+                    "width": 0.4,
+                    "style": "esriSLSSolid",
+                    "type": "esriSLS"
+                  },
+                  "color": [
+                    166,
+                    0,
+                    0,
+                    255
+                  ],
+                  "style": "esriSFSSolid",
+                  "type": "esriSFS"
+                },
+                "values": [
+                  [
+                    "Roca"
+                  ]
+                ],
+                "description": "Roca",
+                "label": "Roca"
+              },
+              {
+                "symbol": {
+                  "outline": {
+                    "color": [
+                      56,
+                      168,
+                      0,
+                      255
+                    ],
+                    "width": 0.4,
+                    "style": "esriSLSSolid",
+                    "type": "esriSLS"
+                  },
+                  "color": [
+                    150,
+                    219,
+                    121,
+                    255
+                  ],
+                  "style": "esriSFSSolid",
+                  "type": "esriSFS"
+                },
+                "values": [
+                  [
+                    "Suelo Tipo S1: Rígido"
+                  ]
+                ],
+                "description": "Suelo Tipo S1: Rígido",
+                "label": "Suelo Tipo S1: Rígido"
+              },
+              {
+                "symbol": {
+                  "outline": {
+                    "color": [
+                      56,
+                      168,
+                      0,
+                      255
+                    ],
+                    "width": 0.4,
+                    "style": "esriSLSSolid",
+                    "type": "esriSLS"
+                  },
+                  "color": [
+                    150,
+                    219,
+                    121,
+                    255
+                  ],
+                  "style": "esriSFSSolid",
+                  "type": "esriSFS"
+                },
+                "values": [
+                  [
+                    "Suelo Tipo S1 - 1: Rígido (0.1 - 0.2 seg.)"
+                  ]
+                ],
+                "description": "Suelo Tipo S1 - 1: Rígido (0.1 - 0.2 seg.)",
+                "label": "Suelo Tipo S1 - 1: Rígido (0.1 - 0.2 seg.)"
+              },
+              {
+                "symbol": {
+                  "outline": {
+                    "color": [
+                      56,
+                      168,
+                      0,
+                      255
+                    ],
+                    "width": 0.4,
+                    "style": "esriSLSSolid",
+                    "type": "esriSLS"
+                  },
+                  "color": [
+                    165,
+                    245,
+                    122,
+                    255
+                  ],
+                  "style": "esriSFSSolid",
+                  "type": "esriSFS"
+                },
+                "values": [
+                  [
+                    "Suelo Tipo S1 - 2: Rígido (0.2 - 0.3 seg.)"
+                  ]
+                ],
+                "description": "Suelo Tipo S1 - 2: Rígido (0.2 - 0.3 seg.)",
+                "label": "Suelo Tipo S1 - 2: Rígido (0.2 - 0.3 seg.)"
+              },
+              {
+                "symbol": {
+                  "outline": {
+                    "color": [
+                      56,
+                      168,
+                      0,
+                      255
+                    ],
+                    "width": 0.4,
+                    "style": "esriSLSSolid",
+                    "type": "esriSLS"
+                  },
+                  "color": [
+                    206,
+                    245,
+                    122,
+                    255
+                  ],
+                  "style": "esriSFSSolid",
+                  "type": "esriSFS"
+                },
+                "values": [
+                  [
+                    "Suelo Tipo S1 - 3: Rígido (0.5 - 0.8 seg.)"
+                  ]
+                ],
+                "description": "Suelo Tipo S1 - 3: Rígido (0.5 - 0.8 seg.)",
+                "label": "Suelo Tipo S1 - 3: Rígido (0.5 - 0.8 seg.)"
+              },
+              {
+                "symbol": {
+                  "outline": {
+                    "color": [
+                      255,
+                      255,
+                      115,
+                      255
+                    ],
+                    "width": 0.4,
+                    "style": "esriSLSSolid",
+                    "type": "esriSLS"
+                  },
+                  "color": [
+                    255,
+                    255,
+                    156,
+                    255
+                  ],
+                  "style": "esriSFSSolid",
+                  "type": "esriSFS"
+                },
+                "values": [
+                  [
+                    "Suelo Tipo S2: Medianamente rígido"
+                  ]
+                ],
+                "description": "Suelo Tipo S2: Medianamente rígido",
+                "label": "Suelo Tipo S2: Medianamente rígido"
+              },
+              {
+                "symbol": {
+                  "outline": {
+                    "color": [
+                      255,
+                      255,
+                      0,
+                      255
+                    ],
+                    "width": 0.4,
+                    "style": "esriSLSSolid",
+                    "type": "esriSLS"
+                  },
+                  "color": [
+                    255,
+                    255,
+                    155,
+                    255
+                  ],
+                  "style": "esriSFSSolid",
+                  "type": "esriSFS"
+                },
+                "values": [
+                  [
+                    "Suelo Tipo S2 - 1: Medianamente rígido (0.3 - 0.4 seg.)"
+                  ]
+                ],
+                "description": "Suelo Tipo S2 - 1: Medianamente rígido (0.3 - 0.4 seg.)",
+                "label": "Suelo Tipo S2 - 1: Medianamente rígido (0.3 - 0.4 seg.)"
+              },
+              {
+                "symbol": {
+                  "outline": {
+                    "color": [
+                      255,
+                      255,
+                      0,
+                      255
+                    ],
+                    "width": 0.4,
+                    "style": "esriSLSSolid",
+                    "type": "esriSLS"
+                  },
+                  "color": [
+                    255,
+                    255,
+                    117,
+                    255
+                  ],
+                  "style": "esriSFSSolid",
+                  "type": "esriSFS"
+                },
+                "values": [
+                  [
+                    "Suelo Tipo S2 - 2: Medianamente rígido (0.4 - 0.5 seg.)"
+                  ]
+                ],
+                "description": "Suelo Tipo S2 - 2: Medianamente rígido (0.4 - 0.5 seg.)",
+                "label": "Suelo Tipo S2 - 2: Medianamente rígido (0.4 - 0.5 seg.)"
+              },
+              {
+                "symbol": {
+                  "outline": {
+                    "color": [
+                      255,
+                      255,
+                      0,
+                      255
+                    ],
+                    "width": 0.4,
+                    "style": "esriSLSSolid",
+                    "type": "esriSLS"
+                  },
+                  "color": [
+                    255,
+                    255,
+                    0,
+                    255
+                  ],
+                  "style": "esriSFSSolid",
+                  "type": "esriSFS"
+                },
+                "values": [
+                  [
+                    "Suelo Tipo S2 - 3: Medianamente rígido (0.5 - 0.8 seg.)"
+                  ]
+                ],
+                "description": "Suelo Tipo S2 - 3: Medianamente rígido (0.5 - 0.8 seg.)",
+                "label": "Suelo Tipo S2 - 3: Medianamente rígido (0.5 - 0.8 seg.)"
+              },
+              {
+                "symbol": {
+                  "outline": {
+                    "color": [
+                      255,
+                      170,
+                      0,
+                      255
+                    ],
+                    "width": 0.4,
+                    "style": "esriSLSSolid",
+                    "type": "esriSLS"
+                  },
+                  "color": [
+                    255,
+                    200,
+                    0,
+                    255
+                  ],
+                  "style": "esriSFSSolid",
+                  "type": "esriSFS"
+                },
+                "values": [
+                  [
+                    "Suelo Tipo S3: Blando"
+                  ]
+                ],
+                "description": "Suelo Tipo S3: Blando",
+                "label": "Suelo Tipo S3: Blando"
+              },
+              {
+                "symbol": {
+                  "outline": {
+                    "color": [
+                      255,
+                      170,
+                      0,
+                      255
+                    ],
+                    "width": 0.4,
+                    "style": "esriSLSSolid",
+                    "type": "esriSLS"
+                  },
+                  "color": [
+                    255,
+                    200,
+                    0,
+                    255
+                  ],
+                  "style": "esriSFSSolid",
+                  "type": "esriSFS"
+                },
+                "values": [
+                  [
+                    "Suelo Tipo S3 - 1: Blando (0.5 - 0.6 seg.)"
+                  ]
+                ],
+                "description": "Suelo Tipo S3 - 1: Blando (0.5 - 0.6 seg.)",
+                "label": "Suelo Tipo S3 - 1: Blando (0.5 - 0.6 seg.)"
+              },
+              {
+                "symbol": {
+                  "outline": {
+                    "color": [
+                      255,
+                      211,
+                      127,
+                      255
+                    ],
+                    "width": 0.4,
+                    "style": "esriSLSSolid",
+                    "type": "esriSLS"
+                  },
+                  "color": [
+                    255,
+                    170,
+                    0,
+                    255
+                  ],
+                  "style": "esriSFSSolid",
+                  "type": "esriSFS"
+                },
+                "values": [
+                  [
+                    "Suelo Tipo S3 - 2: Blando (0.6 - 0.7 seg.)"
+                  ]
+                ],
+                "description": "Suelo Tipo S3 - 2: Blando (0.6 - 0.7 seg.)",
+                "label": "Suelo Tipo S3 - 2: Blando (0.6 - 0.7 seg.)"
+              },
+              {
+                "symbol": {
+                  "outline": {
+                    "color": [
+                      168,
+                      56,
+                      0,
+                      255
+                    ],
+                    "width": 0.4,
+                    "style": "esriSLSSolid",
+                    "type": "esriSLS"
+                  },
+                  "color": [
+                    255,
+                    82,
+                    82,
+                    255
+                  ],
+                  "style": "esriSFSSolid",
+                  "type": "esriSFS"
+                },
+                "values": [
+                  [
+                    "Suelo Tipo S4: Condiciones excepcionales"
+                  ]
+                ],
+                "description": "Suelo Tipo S4: Condiciones excepcionales",
+                "label": "Suelo Tipo S4: Condiciones excepcionales"
+              },
+              {
+                "symbol": {
+                  "outline": {
+                    "color": [
+                      255,
+                      255,
+                      255,
+                      255
+                    ],
+                    "width": 0.4,
+                    "style": "esriSLSSolid",
+                    "type": "esriSLS"
+                  },
+                  "color": [
+                    255,
+                    80,
+                    82,
+                    255
+                  ],
+                  "style": "esriSFSDiagonalCross",
+                  "type": "esriSFS"
+                },
+                "values": [
+                  [
+                    "Suelo Tipo S4 - 1: Condiciones excepcionales (Efectos topográficos)"
+                  ]
+                ],
+                "description": "Suelo Tipo S4 - 1: Condiciones excepcionales (Efectos topográficos)",
+                "label": "Suelo Tipo S4 - 1: Condiciones excepcionales (Efectos topográficos)"
+              },
+              {
+                "symbol": {
+                  "outline": {
+                    "color": [
+                      255,
+                      80,
+                      80,
+                      255
+                    ],
+                    "width": 0.4,
+                    "style": "esriSLSSolid",
+                    "type": "esriSLS"
+                  },
+                  "imageData": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAAACXBIWXMAAA7EAAAOxAGVKw4bAAACkUlEQVRYhdVYbW7DIAwFiXutvUFuVHaj3KDZyTLBgBjzjN1oPxJL3drEGGM/fxGcgfZleTjn0merz/y65u/lXftNn6U1fl2jxMf3ADJeYcZEqG1YNolIUX+sbXz7srz9uj4lxbgc9uwZNKaycdQO4g9FI+P/mSmmyesUvCIFhBl6IsH0A9788WxLVqzfKW45Eb4vxJdkBwkzlGmGH49dM+CSH4RCgSg6yA4aZjRwc5KsDw6SjKFiOwBGk0KSZT17pnigHQTxURdflkL6w9MIIn7CcuqorZ2krg3lUOrNJDt8mpcITxKUXUMUHqqBBQZSDk2/uzQzSy2AL31ezrlvbWOrEWYuNgUGiMqtKm3dkLtXi+x7BInQuWQ6EwSaTFTfCXUwQxjsFmuRuittVCEu82ENIIjB2ouVd7nsSRHq/yEQZoQwWAW26ESHmOU3N/LQBqK+G7zCa3euxe7iFJDWZ4V5YS3tcKzrW5DMOo4zAbGzUoVkoKrE+9BKH7lYwp07St27YPdlKZmkURbrujg0oQaTbDIMTTXiC1/uKbUIJz+7knm7IInVIgY8SpNbozo2fNgdiQm766gNfSF1i0h0pgHKiASKAe4HKzMVrim/n0hRluSdXUxNbClhiLwwikqKI5iwSS/LuH6QeHYKS2rQLoq8EmwsxbhZ9elKnaSUNArs/UYw2UoRXFquFpxioq7MXAFtVubY9UQOsMRAqOcUSx2wTLv+SIsFK3TXJFxhCxHDDNDoFLzjTPJDb6gmbnpqSX6GcUsADQqScbIz+2SGiDNleLOhzDcUJjkrwMEdCbIkbi9bpN1vSx0TuFX4uzyypgbhxA8Dn3q/PaNbBMmm3c3QalH+58CxjAjWmRpde6S1v7geATAwMyOrAAAAAElFTkSuQmCC",
+                  "yoffset": 0,
+                  "width": 30,
+                  "xoffset": 0,
+                  "angle": 45,
+                  "xscale": 1,
+                  "type": "esriPFS",
+                  "yscale": 1,
+                  "contentType": "image/png",
+                  "url": "e56831b2b90aecc2262cde963271cb07",
+                  "height": 30
+                },
+                "values": [
+                  [
+                    "Suelo Tipo S4 - 2: Condiciones excepcionales (Flujos de detritos)"
+                  ]
+                ],
+                "description": "Suelo Tipo S4 - 2: Condiciones excepcionales (Flujos de detritos)",
+                "label": "Suelo Tipo S4 - 2: Condiciones excepcionales (Flujos de detritos)"
+              },
+              {
+                "symbol": {
+                  "outline": {
+                    "color": [
+                      255,
+                      127,
+                      127,
+                      255
+                    ],
+                    "width": 0.4,
+                    "style": "esriSLSSolid",
+                    "type": "esriSLS"
+                  },
+                  "color": [
+                    255,
+                    128,
+                    128,
+                    255
+                  ],
+                  "style": "esriSFSSolid",
+                  "type": "esriSFS"
+                },
+                "values": [
+                  [
+                    "Suelo Tipo S4 - 3: Condiciones excepcionales (Zona inundable)"
+                  ]
+                ],
+                "description": "Suelo Tipo S4 - 3: Condiciones excepcionales (Zona inundable)",
+                "label": "Suelo Tipo S4 - 3: Condiciones excepcionales (Zona inundable)"
+              },
+              {
+                "symbol": {
+                  "outline": {
+                    "color": [
+                      255,
+                      255,
+                      255,
+                      255
+                    ],
+                    "width": 0.4,
+                    "style": "esriSLSSolid",
+                    "type": "esriSLS"
+                  },
+                  "color": [
+                    255,
+                    80,
+                    80,
+                    255
+                  ],
+                  "style": "esriSFSBackwardDiagonal",
+                  "type": "esriSFS"
+                },
+                "values": [
+                  [
+                    "Zona con amplificaciones máximas relativas > 2.5 veces"
+                  ]
+                ],
+                "description": "Zona con amplificaciones máximas relativas > 2.5 veces",
+                "label": "Zona con amplificaciones máximas relativas > 2.5 veces"
+              }
+            ]
+          }
+        ],
+        "field1": "zona",
+        "authoringInfo": {
+          "colorRamp": {
+            "colorRamps": [
+              {
+                "toColor": [
+                  252,
+                  218,
+                  182,
+                  255
+                ],
+                "fromColor": [
+                  252,
+                  218,
+                  182,
+                  255
+                ],
+                "type": "algorithmic",
+                "algorithm": "esriCIELabAlgorithm"
+              },
+              {
+                "toColor": [
+                  188,
+                  179,
+                  252,
+                  255
+                ],
+                "fromColor": [
+                  188,
+                  179,
+                  252,
+                  255
+                ],
+                "type": "algorithmic",
+                "algorithm": "esriCIELabAlgorithm"
+              },
+              {
+                "toColor": [
+                  179,
+                  252,
+                  246,
+                  255
+                ],
+                "fromColor": [
+                  179,
+                  252,
+                  246,
+                  255
+                ],
+                "type": "algorithmic",
+                "algorithm": "esriCIELabAlgorithm"
+              },
+              {
+                "toColor": [
+                  252,
+                  179,
+                  201,
+                  255
+                ],
+                "fromColor": [
+                  252,
+                  179,
+                  201,
+                  255
+                ],
+                "type": "algorithmic",
+                "algorithm": "esriCIELabAlgorithm"
+              },
+              {
+                "toColor": [
+                  214,
+                  252,
+                  184,
+                  255
+                ],
+                "fromColor": [
+                  214,
+                  252,
+                  184,
+                  255
+                ],
+                "type": "algorithmic",
+                "algorithm": "esriCIELabAlgorithm"
+              },
+              {
+                "toColor": [
+                  212,
+                  222,
+                  252,
+                  255
+                ],
+                "fromColor": [
+                  212,
+                  222,
+                  252,
+                  255
+                ],
+                "type": "algorithmic",
+                "algorithm": "esriCIELabAlgorithm"
+              },
+              {
+                "toColor": [
+                  246,
+                  179,
+                  252,
+                  255
+                ],
+                "fromColor": [
+                  246,
+                  179,
+                  252,
+                  255
+                ],
+                "type": "algorithmic",
+                "algorithm": "esriCIELabAlgorithm"
+              },
+              {
+                "toColor": [
+                  244,
+                  252,
+                  215,
+                  255
+                ],
+                "fromColor": [
+                  244,
+                  252,
+                  215,
+                  255
+                ],
+                "type": "algorithmic",
+                "algorithm": "esriCIELabAlgorithm"
+              },
+              {
+                "toColor": [
+                  184,
+                  252,
+                  210,
+                  255
+                ],
+                "fromColor": [
+                  184,
+                  252,
+                  210,
+                  255
+                ],
+                "type": "algorithmic",
+                "algorithm": "esriCIELabAlgorithm"
+              },
+              {
+                "toColor": [
+                  236,
+                  204,
+                  252,
+                  255
+                ],
+                "fromColor": [
+                  236,
+                  204,
+                  252,
+                  255
+                ],
+                "type": "algorithmic",
+                "algorithm": "esriCIELabAlgorithm"
+              },
+              {
+                "toColor": [
+                  252,
+                  215,
+                  223,
+                  255
+                ],
+                "fromColor": [
+                  252,
+                  215,
+                  223,
+                  255
+                ],
+                "type": "algorithmic",
+                "algorithm": "esriCIELabAlgorithm"
+              },
+              {
+                "toColor": [
+                  252,
+                  250,
+                  187,
+                  255
+                ],
+                "fromColor": [
+                  252,
+                  250,
+                  187,
+                  255
+                ],
+                "type": "algorithmic",
+                "algorithm": "esriCIELabAlgorithm"
+              },
+              {
+                "toColor": [
+                  215,
+                  243,
+                  252,
+                  255
+                ],
+                "fromColor": [
+                  215,
+                  243,
+                  252,
+                  255
+                ],
+                "type": "algorithmic",
+                "algorithm": "esriCIELabAlgorithm"
+              },
+              {
+                "toColor": [
+                  252,
+                  200,
+                  189,
+                  255
+                ],
+                "fromColor": [
+                  252,
+                  200,
+                  189,
+                  255
+                ],
+                "type": "algorithmic",
+                "algorithm": "esriCIELabAlgorithm"
+              },
+              {
+                "toColor": [
+                  179,
+                  201,
+                  252,
+                  255
+                ],
+                "fromColor": [
+                  179,
+                  201,
+                  252,
+                  255
+                ],
+                "type": "algorithmic",
+                "algorithm": "esriCIELabAlgorithm"
+              },
+              {
+                "toColor": [
+                  212,
+                  252,
+                  234,
+                  255
+                ],
+                "fromColor": [
+                  212,
+                  252,
+                  234,
+                  255
+                ],
+                "type": "algorithmic",
+                "algorithm": "esriCIELabAlgorithm"
+              },
+              {
+                "toColor": [
+                  252,
+                  187,
+                  238,
+                  255
+                ],
+                "fromColor": [
+                  252,
+                  187,
+                  238,
+                  255
+                ],
+                "type": "algorithmic",
+                "algorithm": "esriCIELabAlgorithm"
+              }
+            ],
+            "type": "multipart"
+          }
+        },
+        "uniqueValueInfos": [
+          {
+            "symbol": {
+              "outline": {
+                "color": [
+                  115,
+                  0,
+                  0,
+                  255
+                ],
+                "width": 0.4,
+                "style": "esriSLSSolid",
+                "type": "esriSLS"
+              },
+              "color": [
+                166,
+                0,
+                0,
+                255
+              ],
+              "style": "esriSFSSolid",
+              "type": "esriSFS"
+            },
+            "label": "Roca",
+            "value": "Roca"
+          },
+          {
+            "symbol": {
+              "outline": {
+                "color": [
+                  56,
+                  168,
+                  0,
+                  255
+                ],
+                "width": 0.4,
+                "style": "esriSLSSolid",
+                "type": "esriSLS"
+              },
+              "color": [
+                150,
+                219,
+                121,
+                255
+              ],
+              "style": "esriSFSSolid",
+              "type": "esriSFS"
+            },
+            "label": "Suelo Tipo S1: Rígido",
+            "value": "Suelo Tipo S1: Rígido"
+          },
+          {
+            "symbol": {
+              "outline": {
+                "color": [
+                  56,
+                  168,
+                  0,
+                  255
+                ],
+                "width": 0.4,
+                "style": "esriSLSSolid",
+                "type": "esriSLS"
+              },
+              "color": [
+                150,
+                219,
+                121,
+                255
+              ],
+              "style": "esriSFSSolid",
+              "type": "esriSFS"
+            },
+            "label": "Suelo Tipo S1 - 1: Rígido (0.1 - 0.2 seg.)",
+            "value": "Suelo Tipo S1 - 1: Rígido (0.1 - 0.2 seg.)"
+          },
+          {
+            "symbol": {
+              "outline": {
+                "color": [
+                  56,
+                  168,
+                  0,
+                  255
+                ],
+                "width": 0.4,
+                "style": "esriSLSSolid",
+                "type": "esriSLS"
+              },
+              "color": [
+                165,
+                245,
+                122,
+                255
+              ],
+              "style": "esriSFSSolid",
+              "type": "esriSFS"
+            },
+            "label": "Suelo Tipo S1 - 2: Rígido (0.2 - 0.3 seg.)",
+            "value": "Suelo Tipo S1 - 2: Rígido (0.2 - 0.3 seg.)"
+          },
+          {
+            "symbol": {
+              "outline": {
+                "color": [
+                  56,
+                  168,
+                  0,
+                  255
+                ],
+                "width": 0.4,
+                "style": "esriSLSSolid",
+                "type": "esriSLS"
+              },
+              "color": [
+                206,
+                245,
+                122,
+                255
+              ],
+              "style": "esriSFSSolid",
+              "type": "esriSFS"
+            },
+            "label": "Suelo Tipo S1 - 3: Rígido (0.5 - 0.8 seg.)",
+            "value": "Suelo Tipo S1 - 3: Rígido (0.5 - 0.8 seg.)"
+          },
+          {
+            "symbol": {
+              "outline": {
+                "color": [
+                  255,
+                  255,
+                  115,
+                  255
+                ],
+                "width": 0.4,
+                "style": "esriSLSSolid",
+                "type": "esriSLS"
+              },
+              "color": [
+                255,
+                255,
+                156,
+                255
+              ],
+              "style": "esriSFSSolid",
+              "type": "esriSFS"
+            },
+            "label": "Suelo Tipo S2: Medianamente rígido",
+            "value": "Suelo Tipo S2: Medianamente rígido"
+          },
+          {
+            "symbol": {
+              "outline": {
+                "color": [
+                  255,
+                  255,
+                  0,
+                  255
+                ],
+                "width": 0.4,
+                "style": "esriSLSSolid",
+                "type": "esriSLS"
+              },
+              "color": [
+                255,
+                255,
+                155,
+                255
+              ],
+              "style": "esriSFSSolid",
+              "type": "esriSFS"
+            },
+            "label": "Suelo Tipo S2 - 1: Medianamente rígido (0.3 - 0.4 seg.)",
+            "value": "Suelo Tipo S2 - 1: Medianamente rígido (0.3 - 0.4 seg.)"
+          },
+          {
+            "symbol": {
+              "outline": {
+                "color": [
+                  255,
+                  255,
+                  0,
+                  255
+                ],
+                "width": 0.4,
+                "style": "esriSLSSolid",
+                "type": "esriSLS"
+              },
+              "color": [
+                255,
+                255,
+                117,
+                255
+              ],
+              "style": "esriSFSSolid",
+              "type": "esriSFS"
+            },
+            "label": "Suelo Tipo S2 - 2: Medianamente rígido (0.4 - 0.5 seg.)",
+            "value": "Suelo Tipo S2 - 2: Medianamente rígido (0.4 - 0.5 seg.)"
+          },
+          {
+            "symbol": {
+              "outline": {
+                "color": [
+                  255,
+                  255,
+                  0,
+                  255
+                ],
+                "width": 0.4,
+                "style": "esriSLSSolid",
+                "type": "esriSLS"
+              },
+              "color": [
+                255,
+                255,
+                0,
+                255
+              ],
+              "style": "esriSFSSolid",
+              "type": "esriSFS"
+            },
+            "label": "Suelo Tipo S2 - 3: Medianamente rígido (0.5 - 0.8 seg.)",
+            "value": "Suelo Tipo S2 - 3: Medianamente rígido (0.5 - 0.8 seg.)"
+          },
+          {
+            "symbol": {
+              "outline": {
+                "color": [
+                  255,
+                  170,
+                  0,
+                  255
+                ],
+                "width": 0.4,
+                "style": "esriSLSSolid",
+                "type": "esriSLS"
+              },
+              "color": [
+                255,
+                200,
+                0,
+                255
+              ],
+              "style": "esriSFSSolid",
+              "type": "esriSFS"
+            },
+            "label": "Suelo Tipo S3: Blando",
+            "value": "Suelo Tipo S3: Blando"
+          },
+          {
+            "symbol": {
+              "outline": {
+                "color": [
+                  255,
+                  170,
+                  0,
+                  255
+                ],
+                "width": 0.4,
+                "style": "esriSLSSolid",
+                "type": "esriSLS"
+              },
+              "color": [
+                255,
+                200,
+                0,
+                255
+              ],
+              "style": "esriSFSSolid",
+              "type": "esriSFS"
+            },
+            "label": "Suelo Tipo S3 - 1: Blando (0.5 - 0.6 seg.)",
+            "value": "Suelo Tipo S3 - 1: Blando (0.5 - 0.6 seg.)"
+          },
+          {
+            "symbol": {
+              "outline": {
+                "color": [
+                  255,
+                  211,
+                  127,
+                  255
+                ],
+                "width": 0.4,
+                "style": "esriSLSSolid",
+                "type": "esriSLS"
+              },
+              "color": [
+                255,
+                170,
+                0,
+                255
+              ],
+              "style": "esriSFSSolid",
+              "type": "esriSFS"
+            },
+            "label": "Suelo Tipo S3 - 2: Blando (0.6 - 0.7 seg.)",
+            "value": "Suelo Tipo S3 - 2: Blando (0.6 - 0.7 seg.)"
+          },
+          {
+            "symbol": {
+              "outline": {
+                "color": [
+                  168,
+                  56,
+                  0,
+                  255
+                ],
+                "width": 0.4,
+                "style": "esriSLSSolid",
+                "type": "esriSLS"
+              },
+              "color": [
+                255,
+                82,
+                82,
+                255
+              ],
+              "style": "esriSFSSolid",
+              "type": "esriSFS"
+            },
+            "label": "Suelo Tipo S4: Condiciones excepcionales",
+            "value": "Suelo Tipo S4: Condiciones excepcionales"
+          },
+          {
+            "symbol": {
+              "outline": {
+                "color": [
+                  255,
+                  255,
+                  255,
+                  255
+                ],
+                "width": 0.4,
+                "style": "esriSLSSolid",
+                "type": "esriSLS"
+              },
+              "color": [
+                255,
+                80,
+                82,
+                255
+              ],
+              "style": "esriSFSDiagonalCross",
+              "type": "esriSFS"
+            },
+            "label": "Suelo Tipo S4 - 1: Condiciones excepcionales (Efectos topográficos)",
+            "value": "Suelo Tipo S4 - 1: Condiciones excepcionales (Efectos topográficos)"
+          },
+          {
+            "symbol": {
+              "outline": {
+                "color": [
+                  255,
+                  80,
+                  80,
+                  255
+                ],
+                "width": 0.4,
+                "style": "esriSLSSolid",
+                "type": "esriSLS"
+              },
+              "imageData": "iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAAACXBIWXMAAA7EAAAOxAGVKw4bAAACkUlEQVRYhdVYbW7DIAwFiXutvUFuVHaj3KDZyTLBgBjzjN1oPxJL3drEGGM/fxGcgfZleTjn0merz/y65u/lXftNn6U1fl2jxMf3ADJeYcZEqG1YNolIUX+sbXz7srz9uj4lxbgc9uwZNKaycdQO4g9FI+P/mSmmyesUvCIFhBl6IsH0A9788WxLVqzfKW45Eb4vxJdkBwkzlGmGH49dM+CSH4RCgSg6yA4aZjRwc5KsDw6SjKFiOwBGk0KSZT17pnigHQTxURdflkL6w9MIIn7CcuqorZ2krg3lUOrNJDt8mpcITxKUXUMUHqqBBQZSDk2/uzQzSy2AL31ezrlvbWOrEWYuNgUGiMqtKm3dkLtXi+x7BInQuWQ6EwSaTFTfCXUwQxjsFmuRuittVCEu82ENIIjB2ouVd7nsSRHq/yEQZoQwWAW26ESHmOU3N/LQBqK+G7zCa3euxe7iFJDWZ4V5YS3tcKzrW5DMOo4zAbGzUoVkoKrE+9BKH7lYwp07St27YPdlKZmkURbrujg0oQaTbDIMTTXiC1/uKbUIJz+7knm7IInVIgY8SpNbozo2fNgdiQm766gNfSF1i0h0pgHKiASKAe4HKzMVrim/n0hRluSdXUxNbClhiLwwikqKI5iwSS/LuH6QeHYKS2rQLoq8EmwsxbhZ9elKnaSUNArs/UYw2UoRXFquFpxioq7MXAFtVubY9UQOsMRAqOcUSx2wTLv+SIsFK3TXJFxhCxHDDNDoFLzjTPJDb6gmbnpqSX6GcUsADQqScbIz+2SGiDNleLOhzDcUJjkrwMEdCbIkbi9bpN1vSx0TuFX4uzyypgbhxA8Dn3q/PaNbBMmm3c3QalH+58CxjAjWmRpde6S1v7geATAwMyOrAAAAAElFTkSuQmCC",
+              "yoffset": 0,
+              "width": 30,
+              "xoffset": 0,
+              "angle": 45,
+              "xscale": 1,
+              "type": "esriPFS",
+              "yscale": 1,
+              "contentType": "image/png",
+              "url": "e56831b2b90aecc2262cde963271cb07",
+              "height": 30
+            },
+            "label": "Suelo Tipo S4 - 2: Condiciones excepcionales (Flujos de detritos)",
+            "value": "Suelo Tipo S4 - 2: Condiciones excepcionales (Flujos de detritos)"
+          },
+          {
+            "symbol": {
+              "outline": {
+                "color": [
+                  255,
+                  127,
+                  127,
+                  255
+                ],
+                "width": 0.4,
+                "style": "esriSLSSolid",
+                "type": "esriSLS"
+              },
+              "color": [
+                255,
+                128,
+                128,
+                255
+              ],
+              "style": "esriSFSSolid",
+              "type": "esriSFS"
+            },
+            "label": "Suelo Tipo S4 - 3: Condiciones excepcionales (Zona inundable)",
+            "value": "Suelo Tipo S4 - 3: Condiciones excepcionales (Zona inundable)"
+          },
+          {
+            "symbol": {
+              "outline": {
+                "color": [
+                  255,
+                  255,
+                  255,
+                  255
+                ],
+                "width": 0.4,
+                "style": "esriSLSSolid",
+                "type": "esriSLS"
+              },
+              "color": [
+                255,
+                80,
+                80,
+                255
+              ],
+              "style": "esriSFSBackwardDiagonal",
+              "type": "esriSFS"
+            },
+            "label": "Zona con amplificaciones máximas relativas > 2.5 veces",
+            "value": "Zona con amplificaciones máximas relativas > 2.5 veces"
+          }
+        ],
+        "type": "uniqueValue",
+        "fieldDelimiter": ","
+      }
+    },
+    {
+      "id": "cismid-lima-soils",
+      "group": "earthquake_tsunami",
+      "producer": "CISMID-UNI",
+      "name": "Microzonificación sísmica de Lima",
+      "sourceUrl": "https://www.cismid.uni.edu.pe/wp-content/uploads/2026/07/Mapa_Microzonificacion.pdf",
+      "license": "no confirmada",
+      "sourceName": "Mapa_Microzonificacion.pdf",
+      "description": null,
+      "copyright": null,
+      "geometryType": "area",
+      "count": 363,
+      "idRange": null,
+      "fields": [
+        {
+          "name": "zone",
+          "type": "string"
+        }
+      ],
+      "renderer": null
+    },
+    {
+      "id": "cismid-lima-damage",
+      "group": "earthquake_tsunami",
+      "producer": "CISMID-UNI",
+      "name": "Riesgo sísmico de Lima por manzana",
+      "sourceUrl": "https://www.cismid.uni.edu.pe/wp-content/uploads/2026/06/R01_RIESGO_SISMICO_LIMA_A0-ultimo.pdf",
+      "license": "no confirmada",
+      "sourceName": "R01_RIESGO_SISMICO_LIMA_A0-ultimo.pdf",
+      "description": null,
+      "copyright": null,
+      "geometryType": "area",
+      "count": 86826,
+      "idRange": null,
+      "fields": [
+        {
+          "name": "zone",
+          "type": "string"
+        }
+      ],
+      "renderer": null
+    },
+    {
+      "id": "igp-historic-earthquakes",
+      "group": "earthquake_tsunami",
+      "producer": "IGP",
+      "name": "Catálogo sísmico histórico",
+      "sourceUrl": "https://ide.igp.gob.pe/geoserver/CTS_sismohistorico/wfs",
+      "license": "no confirmada",
+      "sourceName": "CTS_sismohistorico:catalogo_historico",
+      "description": null,
+      "copyright": null,
+      "geometryType": "gml:Point",
+      "count": 1102,
+      "idRange": null,
+      "fields": [
+        {
+          "name": "geom",
+          "type": "gml:Point"
+        },
+        {
+          "name": "hora_utc",
+          "type": "xsd:string"
+        },
+        {
+          "name": "latitud",
+          "type": "xsd:number"
+        },
+        {
+          "name": "longitud",
+          "type": "xsd:number"
+        },
+        {
+          "name": "profundidad",
+          "type": "xsd:int"
+        },
+        {
+          "name": "magnitud_m",
+          "type": "xsd:string"
+        },
+        {
+          "name": "fecha_utc",
+          "type": "xsd:string"
+        },
+        {
+          "name": "magnitudmb",
+          "type": "xsd:number"
+        },
+        {
+          "name": "magnitudms",
+          "type": "xsd:number"
+        },
+        {
+          "name": "magnitudmw",
+          "type": "xsd:number"
+        }
+      ],
+      "renderer": null
+    },
+    {
+      "id": "igp-great-earthquakes",
+      "group": "earthquake_tsunami",
+      "producer": "IGP",
+      "name": "Sismos de magnitud 7 o más desde 1960",
+      "sourceUrl": "https://ide.igp.gob.pe/geoserver/CTS_sismoinstrumental/wfs",
+      "license": "no confirmada",
+      "sourceName": "CTS_sismoinstrumental:catalogo_instrumental",
+      "description": null,
+      "copyright": null,
+      "geometryType": "gml:Point",
+      "count": 39,
+      "idRange": null,
+      "fields": [
+        {
+          "name": "geom",
+          "type": "gml:Point"
+        },
+        {
+          "name": "fecha_utc",
+          "type": "xsd:string"
+        },
+        {
+          "name": "hora_utc",
+          "type": "xsd:string"
+        },
+        {
+          "name": "profundidad",
+          "type": "xsd:int"
+        },
+        {
+          "name": "magnitud",
+          "type": "xsd:number"
+        },
+        {
+          "name": "epicentro",
+          "type": "xsd:string"
+        },
+        {
+          "name": "clasificacion",
+          "type": "xsd:string"
+        },
+        {
+          "name": "latitud",
+          "type": "xsd:number"
+        },
+        {
+          "name": "longitud",
+          "type": "xsd:number"
+        },
+        {
+          "name": "year",
+          "type": "xsd:int"
+        }
+      ],
+      "renderer": null
     },
     {
       "id": "ingemmet-faults",

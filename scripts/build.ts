@@ -2,7 +2,8 @@ import { access, mkdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { z } from 'zod'
-import { ARCHIVE_OF, ZONED_HAZARD_IDS, type ArchiveId, type HazardId } from '../lib/hazards.ts'
+import { ARCHIVE_OF, type ArchiveId, type HazardId } from '../lib/hazards.ts'
+import { OVERVIEW_IDS, type MarkedLayerId } from '../lib/layers.ts'
 import type { Manifest } from '../lib/manifest.ts'
 import { readAreas } from './build/areas.ts'
 import { BOUNDARIES_FILE, buildBoundaries } from './build/boundaries.ts'
@@ -10,17 +11,19 @@ import { inputFile, readEntry, signatureOf, writeEntry } from './build/cache.ts'
 import { createDistrictFinder } from './build/district-finder.ts'
 import {
   areaCountsSchema,
+  blockCountsSchema,
   buildAreas,
   buildMarkers,
   markerCountsSchema,
   tileLayersOf,
 } from './build/hazards/build.ts'
-import { readTsunamiDistricts } from './build/hazards/earthquake.ts'
+import { BLOCKS, countBlocks } from './build/hazards/building-damage.ts'
+import { readDistrictLevels } from './build/hazards/earthquake.ts'
 import { HAZARD_SOURCES } from './build/hazards/index.ts'
-import type { HazardSource, Stage } from './build/hazards/source.ts'
-import { describeLayer, findLatestEarthquake, writeManifest } from './build/manifest.ts'
+import { areaInputs, markerInputs } from './build/hazards/source.ts'
+import { describeSource, findLatestEarthquake, writeManifest } from './build/manifest.ts'
 import { overviewFiles } from './build/overview.ts'
-import { writePlaces, type HazardCounts } from './build/places.ts'
+import { writePlaces, type AllCounts, type AreaCounts } from './build/places.ts'
 import { readSuggestions } from './build/suggestions.ts'
 import { TILE_CACHE_DIR, TILES_DIR } from './lib/paths.ts'
 import { joinTiles } from './lib/tippecanoe.ts'
@@ -73,31 +76,52 @@ await buildOnce({
 })
 
 const findDistrict = createDistrictFinder(areas.districts)
-const counts = new Map<HazardId, HazardCounts>()
+const areaCounts = new Map<HazardId, AreaCounts>()
+const markerCounts = new Map<MarkedLayerId, ReadonlyMap<string, number>>()
 
-const stageSignature = async ({ inputs }: HazardSource, stage: Stage) => {
-  const ids = inputs.filter((input) => input.stage === stage).map(({ id }) => id)
-  return `${boundaries}-${await signatureOf(ids.map(inputFile))}`
-}
+const isRequested = (...names: string[]) =>
+  values.force || names.some((name) => values.only.includes(name))
+
+const signatureWithin = async (ids: readonly string[]) =>
+  `${boundaries}-${await signatureOf(ids.map(inputFile))}`
 
 for (const source of HAZARD_SOURCES) {
   const { id } = source
-  const forced = values.force || values.only.includes(id)
+  const forced = isRequested(id)
   const { levels, gaps } = await buildOnce({
     name: `${id}-areas`,
-    signature: await stageSignature(source, 'areas'),
+    signature: await signatureWithin(areaInputs(source)),
     schema: areaCountsSchema,
     forced,
-    build: () => buildAreas(source, areas.districts),
+    build: () => buildAreas(source, areas),
   })
-  const markers = await buildOnce({
-    name: `${id}-markers`,
-    signature: await stageSignature(source, 'markers'),
-    schema: markerCountsSchema,
-    forced,
-    build: () => buildMarkers(source, findDistrict),
-  })
-  counts.set(id, { levels: new Map(levels), gaps: new Set(gaps), markers: new Map(markers) })
+  areaCounts.set(id, { levels: new Map(levels), gaps: new Set(gaps) })
+  for (const markers of source.markers) {
+    const name = `${markers.layer}-markers`
+    const found = await buildOnce({
+      name,
+      signature: await signatureWithin(markerInputs(source, markers.layer)),
+      schema: markerCountsSchema,
+      forced: forced || isRequested(markers.layer, name),
+      build: () => buildMarkers(markers, areas, findDistrict),
+    })
+    markerCounts.set(markers.layer, new Map(found))
+  }
+}
+
+const blocks = await buildOnce({
+  name: 'building-damage-blocks',
+  signature: await signatureWithin([BLOCKS]),
+  schema: blockCountsSchema,
+  forced: isRequested('earthquake'),
+  build: () => countBlocks(findDistrict),
+})
+
+const counts: AllCounts = {
+  areas: areaCounts,
+  markers: markerCounts,
+  districts: await readDistrictLevels(),
+  blocks: new Map(blocks),
 }
 
 for (const archive of ARCHIVE_IDS) {
@@ -112,13 +136,13 @@ for (const archive of ARCHIVE_IDS) {
   })
 }
 
-console.log(`${await writePlaces(areas, counts, await readTsunamiDistricts())} places ready`)
+console.log(`${await writePlaces(areas, counts)} places ready`)
 
-const layers = await Promise.all(
-  HAZARD_SOURCES.flatMap(({ id, inputs }) => inputs.map((input) => describeLayer(id, input))),
+const sources = await Promise.all(
+  HAZARD_SOURCES.flatMap(({ id, inputs }) => inputs.map((input) => describeSource(id, input))),
 )
 const overviews = Object.fromEntries(
-  ZONED_HAZARD_IDS.map((id) => [id, overviewFiles(id)]),
+  OVERVIEW_IDS.map((id) => [id, overviewFiles(id)]),
 ) as Manifest['overviews']
 const archives = Object.fromEntries(ARCHIVE_IDS.map((id) => [id, archiveFile(id)])) as Record<
   ArchiveId,
@@ -129,8 +153,8 @@ await writeManifest({
   updatedAt: new Date().toISOString(),
   files: { basemap: BASEMAP_FILE, boundaries: BOUNDARIES_FILE, ...archives },
   overviews,
-  layers,
+  sources,
   latestEarthquake: await findLatestEarthquake(),
-  suggestions: await readSuggestions(),
+  suggestions: await readSuggestions(counts),
 })
 console.log('manifest ready')

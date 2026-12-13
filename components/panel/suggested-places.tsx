@@ -1,7 +1,7 @@
 'use client'
 
 import { useManifest } from '@/components/app-providers'
-import { HazardTile } from '@/components/hazard-tile'
+import { LayerTile } from '@/components/layer-tile'
 import { ListRow } from '@/components/ui/list-row'
 import { loadPlaceProfile } from '@/lib/load-places'
 import { useMapStore } from '@/lib/map-store'
@@ -10,7 +10,7 @@ const VISIBLE_PLACES = 4
 
 export const SuggestedPlaces = () => {
   const { suggestions } = useManifest()
-  const hazard = useMapStore((state) => state.hazard)
+  const layer = useMapStore((state) => state.layer)
   const selectPlace = useMapStore((state) => state.selectPlace)
   const open = (code: string) => loadPlaceProfile(code).then(selectPlace, () => undefined)
   return (
@@ -18,11 +18,11 @@ export const SuggestedPlaces = () => {
       <h2 id="suggested-places" className="text-base font-semibold">
         Lugares para empezar
       </h2>
-      <div key={hazard} className="-mx-3 mt-1 stagger">
-        {suggestions[hazard].slice(0, VISIBLE_PLACES).map(({ code, name, reason }) => (
+      <div key={layer} className="-mx-3 mt-1 stagger">
+        {suggestions[layer].slice(0, VISIBLE_PLACES).map(({ code, name, reason }) => (
           <ListRow
             key={code}
-            icon={<HazardTile id={hazard} />}
+            icon={<LayerTile id={layer} />}
             title={name}
             detail={reason}
             onSelect={() => void open(code)}

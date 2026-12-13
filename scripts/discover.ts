@@ -1,11 +1,19 @@
 import { mkdir, writeFile } from 'node:fs/promises'
-import { dirname } from 'node:path'
+import { basename, dirname } from 'node:path'
 import { fetchCount, fetchLayerInfo, objectIdField, resolveIdRange } from './lib/arcgis.ts'
 import type { CatalogLayer } from './lib/catalog.ts'
 import { createHttp, type Http } from './lib/http.ts'
+import { fetchColoredCells } from './lib/map-image.ts'
 import { CATALOG_PATH } from './lib/paths.ts'
 import { fetchWfsFeatures, fetchWfsFields } from './lib/wfs.ts'
-import { LAYERS, type ArcgisLayer, type LayerSource, type WfsLayer } from './sources.ts'
+import {
+  LAYERS,
+  type ArcgisLayer,
+  type GeoPdfLayer,
+  type LayerSource,
+  type RasterLayer,
+  type WfsLayer,
+} from './sources.ts'
 
 const identity = ({ id, group, producer, name, url }: LayerSource) => ({
   id,
@@ -34,10 +42,7 @@ const describeArcgis = async (http: Http, layer: ArcgisLayer): Promise<CatalogLa
 
 const describeWfs = async (http: Http, layer: WfsLayer): Promise<CatalogLayer> => {
   const fields = await fetchWfsFields(http, layer.url, layer.typeName)
-  const { totalFeatures } = await fetchWfsFeatures(http, layer.url, layer.typeName, {
-    start: 0,
-    size: 1,
-  })
+  const { totalFeatures } = await fetchWfsFeatures(http, layer, { start: 0, size: 1 })
   return {
     ...identity(layer),
     sourceName: layer.typeName,
@@ -51,8 +56,42 @@ const describeWfs = async (http: Http, layer: WfsLayer): Promise<CatalogLayer> =
   }
 }
 
-const describe = (http: Http, layer: LayerSource) =>
-  layer.kind === 'arcgis' ? describeArcgis(http, layer) : describeWfs(http, layer)
+const describeRaster = async (http: Http, layer: RasterLayer): Promise<CatalogLayer> => ({
+  ...identity(layer),
+  sourceName: String(layer.sublayer),
+  description: null,
+  copyright: null,
+  geometryType: 'cell',
+  count: (await fetchColoredCells(http, layer)).length,
+  idRange: null,
+  fields: [{ name: 'color', type: 'string' }],
+  renderer: null,
+})
+
+const describeGeoPdf = (layer: GeoPdfLayer): CatalogLayer => ({
+  ...identity(layer),
+  sourceName: basename(layer.url),
+  description: null,
+  copyright: null,
+  geometryType: 'area',
+  count: layer.count,
+  idRange: null,
+  fields: [{ name: 'zone', type: 'string' }],
+  renderer: null,
+})
+
+const describe = async (http: Http, layer: LayerSource): Promise<CatalogLayer> => {
+  switch (layer.kind) {
+    case 'arcgis':
+      return describeArcgis(http, layer)
+    case 'wfs':
+      return describeWfs(http, layer)
+    case 'raster':
+      return describeRaster(http, layer)
+    case 'geo-pdf':
+      return describeGeoPdf(layer)
+  }
+}
 
 const http = createHttp()
 const layers: CatalogLayer[] = []

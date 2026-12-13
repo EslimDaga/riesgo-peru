@@ -1,33 +1,40 @@
 import { clsx } from 'cn/lite'
-import type { HazardLevel } from '@/lib/hazard-levels'
-import type { HazardId } from '@/lib/hazards'
+import { levelsOf, type HazardLevel } from '@/lib/hazard-levels'
+import { toneOf, type ZonedLayerId } from '@/lib/layers'
 
 type LevelMeterProps = {
-  hazard: HazardId
+  layer: ZonedLayerId
   level: HazardLevel
   animated?: boolean
   className?: string
 }
 
-const BARS = [1, 2, 3, 4] as const
+const WIDTH = 19
+const HEIGHT = 14
+const GAP = 1
+const SHORTEST = 5
 
-export const LevelMeter = ({ hazard, level, animated = false, className }: LevelMeterProps) => (
+export const LevelMeter = ({ layer, level, animated = false, className }: LevelMeterProps) => (
   <svg
     aria-hidden="true"
-    data-hazard={hazard}
-    viewBox="0 0 19 14"
+    data-tone={toneOf(layer)}
+    viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
     className={clsx(animated && 'meter-grow', className)}
   >
-    {BARS.map((bar) => (
-      <rect
-        key={bar}
-        x={(bar - 1) * 5}
-        y={12 - bar * 3}
-        width="4"
-        height={2 + bar * 3}
-        rx="1.2"
-        fill={bar <= level ? `var(--level-${level})` : 'var(--meter-off)'}
-      />
-    ))}
+    {levelsOf(layer).map((bar, index, { length }) => {
+      const step = (WIDTH + GAP) / length
+      const height = SHORTEST + (index * (HEIGHT - SHORTEST)) / (length - 1)
+      return (
+        <rect
+          key={bar}
+          x={index * step}
+          y={HEIGHT - height}
+          width={step - GAP}
+          height={height}
+          rx="1.2"
+          fill={bar <= level ? `var(--level-${level})` : 'var(--meter-off)'}
+        />
+      )
+    })}
   </svg>
 )

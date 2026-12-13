@@ -1,6 +1,8 @@
 import { distanceInMeters, isInsideRings, type Ring } from './geometry.ts'
 import { isHazardLevel, type HazardLevel } from './hazard-levels.ts'
-import { ARCHIVE_OF, hasZones, type ArchiveId, type HazardId } from './hazards.ts'
+import type { ArchiveId } from './hazards.ts'
+import { archiveOf, isZoned, markersOf, type LayerId, type MarkedLayerId } from './layers.ts'
+import { isSoilKind, type SoilKind } from './soils.ts'
 import { fromTilePosition, toTilePosition, type TileAddress } from './tile-math.ts'
 import type { LngLat } from './url-state.ts'
 
@@ -23,29 +25,52 @@ export type District = { code: string; name: string; region: string }
 export type ZoneAnswer =
   { kind: 'level'; level: HazardLevel } | { kind: 'no-zone' } | { kind: 'no-data' }
 
-export type NearbyMarker = { distance: number; details: Details }
-
-export type HazardAnswer = {
-  zone: ZoneAnswer | null
-  nearest: NearbyMarker | null
-  overlayLevel: HazardLevel | null
+export type NearbyMarker = {
+  layer: MarkedLayerId
+  distance: number
+  position: LngLat
+  details: Details
 }
 
+export type SoilAnswer = { kind: SoilKind; producer: string; year: number }
+
+export type BlockAnswer = { study: string; year: number; distance: number }
+
+export type LayerAnswer = {
+  zone: ZoneAnswer | null
+  nearest: NearbyMarker | null
+  touched: readonly NearbyMarker[]
+  soil: SoilAnswer | null
+  block: BlockAnswer | null
+}
+
+export type DrawnMarker = { layer: MarkedLayerId; position: LngLat; ref: number | null }
+
 type MarkerSearch = { zoom: number; radius: number }
+
+export const DETAILS_ZOOM = 12
 
 const ZONE_ZOOM = 14
 const BOUNDARY_ZOOM = 12
 const METERS_PER_DEGREE = 111_320
+const TOUCH_DISTANCE = 20
+const BLOCK_SEARCH: MarkerSearch = { zoom: ZONE_ZOOM, radius: 40 }
 
-export const MARKER_SEARCH: Record<HazardId, MarkerSearch | null> = {
-  flood: { zoom: 14, radius: 500 },
-  landslide: { zoom: 14, radius: 1000 },
-  earthquake: { zoom: 8, radius: 50_000 },
+export const MARKER_SEARCH: Record<MarkedLayerId, MarkerSearch> = {
+  'plate-coupling': { zoom: 8, radius: 100_000 },
+  flood: { zoom: 10, radius: 2000 },
+  landslide: { zoom: 10, radius: 2000 },
+  'river-points': { zoom: 10, radius: 2000 },
+  'landslide-records': { zoom: 10, radius: 2000 },
+  'recent-earthquakes': { zoom: 8, radius: 50_000 },
+  'past-earthquakes': { zoom: 8, radius: 50_000 },
   fault: { zoom: 8, radius: 50_000 },
-  volcano: { zoom: 8, radius: 100_000 },
-  cold: null,
-  rain: { zoom: 8, radius: 50_000 },
+  'active-volcanoes': { zoom: 8, radius: 100_000 },
+  'potential-volcanoes': { zoom: 8, radius: 100_000 },
+  'rain-stations': { zoom: 8, radius: 50_000 },
 }
+
+export const isTouched = ({ distance }: { distance: number }) => distance < TOUCH_DISTANCE
 
 const textOf = ({ properties }: TileFeature, key: string) => String(properties[key] ?? '')
 
@@ -81,19 +106,31 @@ const highestLevel = (features: readonly TileFeature[]): HazardLevel | null =>
     .toSorted((a, b) => b - a)[0] ?? null
 
 export const queryZone = async (
-  hazard: HazardId,
+  layer: LayerId,
   point: LngLat,
   readLayer: ReadLayer,
 ): Promise<ZoneAnswer | null> => {
-  if (!hasZones(hazard)) return null
-  const archive = ARCHIVE_OF[hazard]
+  if (!isZoned(layer)) return null
+  const archive = archiveOf(layer)
   const [zones, gaps] = await Promise.all([
-    featuresAt(readLayer, archive, `${hazard}_zones`, point, ZONE_ZOOM),
-    featuresAt(readLayer, archive, `${hazard}_gaps`, point, ZONE_ZOOM),
+    featuresAt(readLayer, archive, `${layer}_zones`, point, ZONE_ZOOM),
+    featuresAt(readLayer, archive, `${layer}_gaps`, point, ZONE_ZOOM),
   ])
   const level = highestLevel(zones)
   if (level) return { kind: 'level', level }
   return { kind: gaps.length > 0 ? 'no-data' : 'no-zone' }
+}
+
+const querySoil = async (
+  layer: LayerId,
+  point: LngLat,
+  readLayer: ReadLayer,
+): Promise<SoilAnswer | null> => {
+  if (layer !== 'earthquake') return null
+  const [soil] = await featuresAt(readLayer, archiveOf(layer), 'earthquake_soils', point, ZONE_ZOOM)
+  const kind = soil?.properties.kind
+  if (!soil || !isSoilKind(kind)) return null
+  return { kind, producer: textOf(soil, 'producer'), year: Number(soil.properties.year) }
 }
 
 const tilesAround = ({ lng, lat }: LngLat, { zoom, radius }: MarkerSearch): TileAddress[] => {
@@ -131,55 +168,138 @@ const positionsOf = ({ kind, rings }: TileFeature, target: readonly number[]) =>
       : ring,
   )
 
-const distanceTo = (feature: TileFeature, tile: TileAddress, point: LngLat) => {
-  const origin = toTilePosition(point, tile.zoom)
-  const target = [origin.x + origin.u - tile.x, origin.y + origin.v - tile.y]
-  const distances = positionsOf(feature, target).map(([u = 0, v = 0]) =>
-    distanceInMeters(point, fromTilePosition({ ...tile, u, v })),
+const pointInTile = (point: LngLat, tile: TileAddress) => {
+  const { x, y, u, v } = toTilePosition(point, tile.zoom)
+  return [x + u - tile.x, y + v - tile.y] as const
+}
+
+const distanceToArea = ({ rings }: TileFeature, tile: TileAddress, point: LngLat) => {
+  const target = pointInTile(point, tile)
+  if (isInsideRings(...target, rings)) return 0
+  const distances = rings.flatMap((ring) =>
+    ring.slice(1).map((end, index) => {
+      const [u, v] = closestOnSegment(target, ring[index] ?? end, end)
+      return distanceInMeters(point, fromTilePosition({ ...tile, u, v }))
+    }),
   )
   return Math.min(...distances)
 }
 
-const queryNearest = async (
-  hazard: HazardId,
+const closestTo = (
+  layer: MarkedLayerId,
+  feature: TileFeature,
+  tile: TileAddress,
+  point: LngLat,
+): NearbyMarker[] => {
+  return positionsOf(feature, pointInTile(point, tile))
+    .map(([u = 0, v = 0]) => {
+      const position = fromTilePosition({ ...tile, u, v })
+      const distance = distanceInMeters(point, position)
+      return { layer, distance, position, details: feature.properties }
+    })
+    .toSorted(byDistance)
+    .slice(0, 1)
+}
+
+const byDistance = (a: NearbyMarker, b: NearbyMarker) => a.distance - b.distance
+
+const refOf = ({ ref }: Details) => (typeof ref === 'number' ? ref : null)
+
+const uniqueMarkers = (markers: readonly NearbyMarker[]) => {
+  const seen = new Set<string>()
+  return markers.filter(({ layer, position, details }) => {
+    const key = `${layer}/${refOf(details) ?? `${position.lng}/${position.lat}`}`
+    return !seen.has(key) && seen.add(key)
+  })
+}
+
+const queryMarkers = async (
+  layers: readonly MarkedLayerId[],
   point: LngLat,
   readLayer: ReadLayer,
-): Promise<NearbyMarker | null> => {
-  const search = MARKER_SEARCH[hazard]
-  if (!search) return null
-  const markers = await Promise.all(
-    tilesAround(point, search).map(async (tile) => {
-      const features = await readLayer(ARCHIVE_OF[hazard], `${hazard}_markers`, tile)
-      return features.map((feature) => ({
-        distance: distanceTo(feature, tile, point),
-        details: feature.properties,
-      }))
-    }),
+): Promise<NearbyMarker[]> => {
+  const found = await Promise.all(
+    layers.flatMap((layer) =>
+      tilesAround(point, MARKER_SEARCH[layer]).map(async (tile) => {
+        const features = await readLayer(archiveOf(layer), `${layer}_markers`, tile)
+        return features.flatMap((feature) => closestTo(layer, feature, tile, point))
+      }),
+    ),
   )
-  return (
-    markers
+  return uniqueMarkers(
+    found
       .flat()
-      .filter(({ distance }) => distance <= search.radius)
-      .toSorted((a, b) => a.distance - b.distance)[0] ?? null
+      .filter(({ layer, distance }) => distance <= MARKER_SEARCH[layer].radius)
+      .toSorted(byDistance),
   )
 }
 
-const queryOverlay = async (hazard: HazardId, point: LngLat, readLayer: ReadLayer) =>
-  hazard === 'earthquake'
-    ? highestLevel(
-        await featuresAt(readLayer, ARCHIVE_OF[hazard], `${hazard}_overlay`, point, ZONE_ZOOM),
-      )
-    : null
+export const locateMarker = async (
+  { layer, position, ref }: DrawnMarker,
+  readLayer: ReadLayer,
+): Promise<LngLat> => {
+  const markers = await queryMarkers([layer], position, readLayer)
+  const same = ref === null ? undefined : markers.find(({ details }) => refOf(details) === ref)
+  return (same ?? markers[0])?.position ?? position
+}
 
-export const queryHazard = async (
-  hazard: HazardId,
+export const readDetails = async (
+  { layer, position, details }: NearbyMarker,
+  readLayer: ReadLayer,
+): Promise<Details> => {
+  const ref = refOf(details)
+  if (ref === null) return details
+  const tile = toTilePosition(position, DETAILS_ZOOM)
+  const features = await readLayer(archiveOf(layer), `${layer}_details`, tile)
+  const found = features.find(({ properties }) => properties.ref === ref)
+  return { ...details, ...found?.properties }
+}
+
+const findBlock = async (point: LngLat, readLayer: ReadLayer) => {
+  const found = await Promise.all(
+    tilesAround(point, BLOCK_SEARCH).map(async (tile) => {
+      const blocks = await readLayer('hazards', 'building-damage_zones', tile)
+      return blocks.map((block) => ({ block, distance: distanceToArea(block, tile, point) }))
+    }),
+  )
+  return found
+    .flat()
+    .filter(({ distance }) => distance <= BLOCK_SEARCH.radius)
+    .reduce<{ block: TileFeature; distance: number } | null>(
+      (best, next) => (best && best.distance < next.distance ? best : next),
+      null,
+    )
+}
+
+const queryDamage = async (point: LngLat, readLayer: ReadLayer): Promise<LayerAnswer> => {
+  const found = await findBlock(point, readLayer)
+  const level = found?.block.properties.level
+  const answer = { nearest: null, touched: [], soil: null }
+  if (!found || !isHazardLevel(level)) return { ...answer, zone: { kind: 'no-zone' }, block: null }
+  const { block, distance } = found
+  return {
+    ...answer,
+    zone: { kind: 'level', level },
+    block: { study: textOf(block, 'study'), year: Number(block.properties.year), distance },
+  }
+}
+
+export const queryLayer = async (
+  layer: LayerId,
   point: LngLat,
   readLayer: ReadLayer,
-): Promise<HazardAnswer> => {
-  const [zone, nearest, overlayLevel] = await Promise.all([
-    queryZone(hazard, point, readLayer),
-    queryNearest(hazard, point, readLayer),
-    queryOverlay(hazard, point, readLayer),
+): Promise<LayerAnswer> => {
+  if (layer === 'building-damage') return queryDamage(point, readLayer)
+  const [zone, markers, soil] = await Promise.all([
+    queryZone(layer, point, readLayer),
+    queryMarkers(markersOf(layer), point, readLayer),
+    querySoil(layer, point, readLayer),
   ])
-  return { zone, nearest, overlayLevel }
+  return {
+    zone,
+    nearest: markers[0] ?? null,
+    touched: markers.filter(isTouched),
+    soil,
+    block: null,
+  }
 }

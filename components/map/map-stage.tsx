@@ -13,7 +13,7 @@ export const MapStage = () => (
     <div className="pointer-events-none absolute right-4 bottom-[calc(50dvh+1rem)] animate-rise md:right-6 md:bottom-6">
       <MapControls />
     </div>
-    <div className="pointer-events-none absolute right-44 bottom-6 left-114 flex animate-rise flex-col items-start gap-1.5 max-md:hidden">
+    <div className="pointer-events-none absolute right-24 bottom-6 left-114 flex animate-rise flex-col items-start gap-1.5 max-md:hidden">
       <Legend className="rounded-2xl bg-card px-4 py-3 max-lg:hidden text-card-foreground shadow-float" />
       <Attribution />
     </div>

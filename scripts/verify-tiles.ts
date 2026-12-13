@@ -3,11 +3,13 @@ import { resolve } from 'node:path'
 import { PMTiles, type Source } from 'pmtiles'
 import { isInsideRings } from '../lib/geometry.ts'
 import { hasZones, isHazardId, ZONED_HAZARD_IDS } from '../lib/hazards.ts'
-import { queryZone } from '../lib/point-query.ts'
+import type { LngLat } from '../lib/url-state.ts'
+import { queryLayer, queryZone } from '../lib/point-query.ts'
 import { createTileReader } from '../lib/tile-reader.ts'
-import { readAreas, type Area } from './build/areas.ts'
+import { readAreas, type Areas } from './build/areas.ts'
+import { readBlocks } from './build/hazards/building-damage.ts'
 import { HAZARD_SOURCES } from './build/hazards/index.ts'
-import type { Zone } from './build/hazards/source.ts'
+import type { LevelShape, Zone } from './build/hazards/source.ts'
 import { TILES_DIR } from './lib/paths.ts'
 import { boundingBox, outerPoints, polygonsOf } from './normalize/geometry.ts'
 
@@ -18,6 +20,8 @@ const ZONE_SAMPLES = 1000
 const CELL_DEGREES = 0.2
 const PERU = { west: -81.3, south: -18.3, east: -68.7, north: 0 }
 const MIN_AGREEMENT = 0.99
+const BLOCK_STEP = 10
+const BLOCKS_CHECK = 'building-damage'
 
 const fileSource = async (name: string): Promise<Source> => {
   const handle = await open(resolve(TILES_DIR, name))
@@ -82,15 +86,15 @@ const readLayer = createTileReader({
   hazards: await openTiles('hazards-detail.pmtiles'),
 })
 
-const verify = async (hazard: string, districts: readonly Area[]) => {
+const verify = async (hazard: string, areas: Areas) => {
   if (!isHazardId(hazard) || !hasZones(hazard)) throw new Error(`${hazard} has no zones`)
   const readZones = HAZARD_SOURCES.find(({ id }) => id === hazard)?.readZones
   if (!readZones) throw new Error(`${hazard} has no source`)
   const samples = [
     ...Array.from({ length: COUNTRY_SAMPLES }, countrySample),
-    ...(await pickZoneSamples(readZones(districts))),
+    ...(await pickZoneSamples(readZones(areas))),
   ]
-  await fillExpected(samples, readZones(districts))
+  await fillExpected(samples, readZones(areas))
   const answers = await Promise.all(
     samples.map(async (sample) => {
       const zone = await queryZone(hazard, sample, readLayer)
@@ -107,7 +111,41 @@ const verify = async (hazard: string, districts: readonly Area[]) => {
   return agreement >= MIN_AGREEMENT
 }
 
+const holds = ({ geometry }: LevelShape, { lng, lat }: LngLat) =>
+  polygonsOf(geometry).some((rings) => isInsideRings(lng, lat, rings))
+
+const centerOf = ({ geometry }: LevelShape): LngLat => {
+  const [west, south, east, north] = boundingBox(outerPoints(geometry))
+  return { lng: (west + east) / 2, lat: (south + north) / 2 }
+}
+
+const verifyBlocks = async () => {
+  const blocks = await Array.fromAsync(readBlocks())
+  const samples = blocks
+    .filter((_block, index) => index % BLOCK_STEP === 0)
+    .map((block) => ({ block, center: centerOf(block) }))
+    .filter(({ block, center }) => holds(block, center))
+  let matches = 0
+  for (const { center } of samples) {
+    const visible = blocks.findLast((block) => holds(block, center))
+    const { zone, block } = await queryLayer('building-damage', center, readLayer)
+    const expected = visible?.properties
+    if (
+      zone?.kind === 'level' &&
+      zone.level === expected?.level &&
+      block?.study === expected.study &&
+      block?.year === expected.year
+    )
+      matches += 1
+  }
+  const agreement = matches / samples.length
+  console.log(
+    `${BLOCKS_CHECK}: ${samples.length} blocks, ${(agreement * 100).toFixed(2)}% agreement`,
+  )
+  return agreement >= MIN_AGREEMENT
+}
+
 const requested = process.argv.slice(2)
-const { districts } = await readAreas()
-for (const hazard of requested.length > 0 ? requested : ZONED_HAZARD_IDS)
-  if (!(await verify(hazard, districts))) process.exitCode = 1
+const areas = await readAreas()
+for (const id of requested.length > 0 ? requested : [...ZONED_HAZARD_IDS, BLOCKS_CHECK])
+  if (!(await (id === BLOCKS_CHECK ? verifyBlocks() : verify(id, areas)))) process.exitCode = 1

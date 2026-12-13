@@ -1,8 +1,8 @@
 const DAY_MS = 86_400_000
 
 const ZOOM_BY_MAGNITUDE = [
-  { minimum: 7, zoom: 4 },
-  { minimum: 6, zoom: 5 },
+  { minimum: 6, zoom: 3 },
+  { minimum: 5.5, zoom: 5 },
   { minimum: 5, zoom: 6 },
 ] as const
 

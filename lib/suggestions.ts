@@ -1,33 +1,78 @@
-import { countMarkers, placeStatus } from './hazard-copy.ts'
-import type { HazardId } from './hazards.ts'
+import { levelLabel, type HazardLevel } from './hazard-levels.ts'
+import { describeDistrictLevel, placeStatus } from './layer-copy.ts'
+import { isDistrictLayer, type LayerId } from './layers.ts'
 import { mainLevel } from './level-summary.ts'
-import type { PlaceHazard } from './places.ts'
+import type { PlaceLayer } from './places.ts'
 
 const MIN_SHARE = 10
+const MAX_DISTRICTS = 8
+const MAX_PER_DEPARTMENT = 2
 
-export const SUGGESTED_DISTRICTS: Record<HazardId, readonly string[]> = {
-  flood: ['160101', '240101', '200101', '021801', '110101', '200601', '220901', '200401'],
+export const SUGGESTED_DISTRICTS: Partial<Record<LayerId, readonly string[]>> = {
+  flood: ['160112', '240101', '110110', '200101', '160101', '240302', '080108', '200401'],
   landslide: ['150118', '150132', '080101', '090101', '150107', '020101', '050101', '030101'],
-  earthquake: ['070101', '150108', '110501', '150122', '230101', '130101', '021801', '020101'],
+  earthquake: ['070101', '110501', '040101', '230101', '220101', '021801', '080101', '130101'],
+  'building-damage': [
+    '150142',
+    '150133',
+    '070101',
+    '150132',
+    '150117',
+    '150115',
+    '150128',
+    '070106',
+  ],
+  'plate-coupling': [
+    '150122',
+    '040303',
+    '230303',
+    '200705',
+    '040206',
+    '110101',
+    '040305',
+    '110111',
+  ],
+  'earthquake-districts': [
+    '150108',
+    '070101',
+    '110501',
+    '150122',
+    '230101',
+    '130101',
+    '021801',
+    '020101',
+  ],
+  tsunami: ['070101', '150108', '110501', '130104', '021801', '180301', '040201', '150122'],
   fault: ['210504', '040503', '022001', '020101', '180101', '130901', '021201', '080101'],
-  volcano: ['040101', '040102', '040106', '040103', '040110', '040109', '040112', '040104'],
+  volcano: ['040101', '040102', '040106', '040103', '040110', '040109', '040112', '180103'],
   cold: ['040505', '210301', '211101', '210101', '190101', '090101', '120101', '080101'],
   rain: ['160101', '220101', '081304', '220901', '250101', '170101', '100601', '080101'],
 }
 
-const highShare = ({ levels }: PlaceHazard) => Math.round((levels?.[2] ?? 0) + (levels?.[3] ?? 0))
+const departmentOf = (code: string) => code.slice(0, 2)
 
-const earthquakeReason = ({ levels, tsunami }: PlaceHazard) => {
-  const text = levels && mainLevel(levels) === 4 ? 'Muy propenso' : 'Propenso'
-  return tsunami ? `${text}, con peligro de tsunami` : `${text} a sismos`
-}
+export const mostMarked = (counts: ReadonlyMap<string, number>) =>
+  [...counts]
+    .toSorted((a, b) => b[1] - a[1])
+    .reduce<string[]>((chosen, [code]) => {
+      const neighbors = chosen.filter((other) => departmentOf(other) === departmentOf(code))
+      return neighbors.length < MAX_PER_DEPARTMENT ? [...chosen, code] : chosen
+    }, [])
+    .slice(0, MAX_DISTRICTS)
 
-export const suggestionReason = (hazard: HazardId, summary: PlaceHazard) => {
-  if (hazard === 'earthquake') return earthquakeReason(summary)
-  if (hazard === 'cold' || hazard === 'rain' || hazard === 'fault')
-    return placeStatus(hazard, summary).text
-  const share = highShare(summary)
-  return share >= MIN_SHARE
-    ? `${share} % de su área en nivel alto o muy alto`
-    : (countMarkers(hazard, summary.markers ?? 0) ?? placeStatus(hazard, summary).text)
+const highShare = ({ levels }: PlaceLayer, from: HazardLevel) =>
+  Math.round((levels ?? []).slice(from - 1).reduce((total, share) => total + share, 0))
+
+const LAYERS_WITH_SHARES: readonly LayerId[] = ['flood', 'landslide', 'volcano']
+
+export const suggestionReason = (layer: LayerId, summary: PlaceLayer) => {
+  const shaking = layer === 'earthquake' && summary.levels && mainLevel(summary.levels)
+  if (shaking) return `Sacudida ${levelLabel('earthquake', shaking).toLowerCase()}`
+  if (layer === 'building-damage' && summary.levels)
+    return `${highShare(summary, 4)} % de sus manzanas en nivel IV o V`
+  const share = highShare(summary, 3)
+  if (LAYERS_WITH_SHARES.includes(layer) && share >= MIN_SHARE)
+    return `${share} % de su área en nivel alto o muy alto`
+  const { text } = placeStatus(layer, summary)
+  return isDistrictLayer(layer) && summary.level ? describeDistrictLevel(layer, text) : text
 }

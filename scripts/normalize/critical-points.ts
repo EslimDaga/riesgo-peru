@@ -1,16 +1,20 @@
+export type CriticalDetails = {
+  measures: string | null
+  homes: number
+  families: number
+  danger: string | null
+  link: string | null
+}
+
 export type CriticalRecord = {
   position: [number, number]
   year: number | null
   sector: string | null
   river: string | null
+  details: CriticalDetails
 }
 
-export type CriticalPoint = {
-  position: [number, number]
-  sector: string | null
-  river: string | null
-  years: string | null
-}
+export type CriticalPoint = Omit<CriticalRecord, 'year'> & { years: string | null }
 
 const PRECISION = 5
 
@@ -38,6 +42,7 @@ const mergeRecords = (records: readonly CriticalRecord[]): CriticalPoint[] => {
       sector: latestValue(newestFirst, 'sector'),
       river: latestValue(newestFirst, 'river'),
       years: formatYears(records),
+      details: newest.details,
     },
   ]
 }

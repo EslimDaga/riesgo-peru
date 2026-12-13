@@ -44,7 +44,7 @@ export const MapControls = () => {
         <Icon
           icon={Gps01Icon}
           size={21}
-          className={clsx(status === 'locating' && 'animate-pulse text-primary')}
+          className={clsx(status === 'locating' && 'animate-pulse text-brand-ink')}
         />
       </button>
       <div className="flex flex-col divide-y overflow-hidden rounded-full bg-card text-card-foreground shadow-float max-md:hidden">

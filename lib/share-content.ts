@@ -1,9 +1,8 @@
-import { describeDistrict, describeHazard, placeStatus } from './hazard-copy'
-import { SCALES } from './hazard-levels'
-import { HAZARD_LABELS, hasZones, type HazardId } from './hazards'
+import { answerLevel, describeLayer, describeLocation, describePlace } from './layer-copy'
+import { isZoned, LAYERS, pointZoomOf, type LayerId } from './layers'
 import type { SnapshotFrame } from './map-snapshot'
-import type { PlaceProfile } from './places'
-import type { District, HazardAnswer } from './point-query'
+import type { PlaceLayer, PlaceProfile } from './places'
+import type { District, LayerAnswer } from './point-query'
 import type { ShareImageContent } from './share-image'
 import type { LngLat } from './url-state'
 
@@ -17,51 +16,51 @@ type SharedPoint = {
   point: LngLat
   address: string | null
   district: District | null
-  answer: HazardAnswer
+  answer: LayerAnswer
 }
 
 const POINT_IMAGE_ZOOM = 14
 const NO_DATA_NOTE =
   'Sin datos: INGEMMET casi no marcó zonas aquí. Eso no significa que sea seguro.'
 
-export const placeSubject = (hazard: HazardId, place: PlaceProfile): ShareSubject => {
-  const summary = place.hazards[hazard].levels
-  const isZoned = hasZones(hazard)
+const placeNote = (layer: LayerId, summary: PlaceLayer) => {
+  if (summary.levels === null) return NO_DATA_NOTE
+  const description = describePlace(layer, summary)
+  return description && `${description.title}.`
+}
+
+export const placeSubject = (layer: LayerId, place: PlaceProfile): ShareSubject => {
+  const { label, title } = LAYERS[layer]
+  const summary = place.layers[layer]
   return {
-    slug: `${hazard}-${place.name}-${place.code}`,
+    slug: `${layer}-${place.name}-${place.code}`,
     frame: { kind: 'box', box: place.box },
     content: {
-      title: `${HAZARD_LABELS[hazard]}: ${place.name}`,
-      detail: isZoned ? `${place.detail}. ${SCALES[hazard].caption}` : place.detail,
-      meter: null,
-      breakdown: isZoned && summary ? { hazard, summary } : null,
-      note: summary
-        ? null
-        : isZoned
-          ? NO_DATA_NOTE
-          : `${placeStatus(hazard, place.hazards[hazard]).text}.`,
+      title: `${label}: ${place.name}`,
+      detail: label === title ? place.detail : `${place.detail}. ${title}`,
+      meter: isZoned(layer) && summary.level ? { layer, level: summary.level } : null,
+      breakdown: isZoned(layer) && summary.levels ? { layer, summary: summary.levels } : null,
+      note: placeNote(layer, summary),
       hasPin: false,
     },
   }
 }
 
 export const pointSubject = (
-  hazard: HazardId,
+  layer: LayerId,
   { point, address, district, answer }: SharedPoint,
 ): ShareSubject => {
-  const { title, body } = describeHazard(hazard, answer)
-  const place = district ? describeDistrict(district) : 'Perú'
+  const { title, body } = describeLayer(layer, answer)
+  const place = describeLocation(district)
+  const level = answerLevel(answer)
   const position = `${Math.abs(point.lat).toFixed(4)}-${Math.abs(point.lng).toFixed(4)}`
   return {
-    slug: `${hazard}-${district?.name ?? 'punto'}-${position}`,
-    frame: { kind: 'view', view: { ...point, zoom: POINT_IMAGE_ZOOM } },
+    slug: `${layer}-${district?.name ?? 'punto'}-${position}`,
+    frame: { kind: 'view', view: { ...point, zoom: pointZoomOf(layer, POINT_IMAGE_ZOOM) } },
     content: {
       title,
       detail: address ? `${address}. ${place}` : place,
-      meter:
-        hasZones(hazard) && answer.zone?.kind === 'level'
-          ? { hazard, level: answer.zone.level }
-          : null,
+      meter: isZoned(layer) && level ? { layer, level } : null,
       breakdown: null,
       note: body,
       hasPin: true,

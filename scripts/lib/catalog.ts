@@ -4,7 +4,7 @@ import { HAZARD_GROUPS } from '../sources.ts'
 const catalogLayerSchema = z.object({
   id: z.string(),
   group: z.enum([...HAZARD_GROUPS, 'boundaries']),
-  producer: z.enum(['INGEMMET', 'ANA', 'SENAMHI', 'IGP']),
+  producer: z.enum(['INGEMMET', 'ANA', 'SENAMHI', 'IGP', 'CISMID-UNI']),
   name: z.string(),
   sourceName: z.string(),
   sourceUrl: z.url(),

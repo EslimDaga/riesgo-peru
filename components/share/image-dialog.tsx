@@ -5,6 +5,7 @@ import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { useShareImage, type ShareImage } from '@/hooks/use-share-image'
 import { useMapStore } from '@/lib/map-store'
 import { IMAGE_SIZE } from '@/lib/share-image'
@@ -64,7 +65,7 @@ const ImageActions = ({ file, url, title }: ShareImage) => {
 
 export const ImageDialog = () => {
   const dialogRef = useRef<HTMLDialogElement>(null)
-  const setPanel = useMapStore((state) => state.setPanel)
+  const setSharingImage = useMapStore((state) => state.setSharingImage)
   const { data, isError, refetch } = useShareImage()
   const url = data?.url
 
@@ -75,51 +76,53 @@ export const ImageDialog = () => {
     <dialog
       ref={dialogRef}
       aria-labelledby="image-dialog-title"
-      onClose={() => setPanel(null)}
+      onClose={() => setSharingImage(false)}
       onClick={(event) => event.target === event.currentTarget && event.currentTarget.close()}
-      className="m-auto max-h-[94dvh] w-[min(27rem,calc(100vw-1.5rem))] animate-pop rounded-3xl bg-card text-card-foreground shadow-panel backdrop:bg-black/50 backdrop:transition-opacity backdrop:duration-300 backdrop:starting:opacity-0"
+      className="m-auto max-h-[94dvh] w-[min(27rem,calc(100vw-1.5rem))] animate-pop flex-col overflow-hidden rounded-3xl bg-card text-card-foreground shadow-panel open:flex backdrop:bg-black/50 backdrop:transition-opacity backdrop:duration-300 backdrop:starting:opacity-0"
     >
-      <div className="p-5">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 id="image-dialog-title" className="text-[22px] font-semibold">
-            Compartir imagen
-          </h2>
-          <button
-            type="button"
-            aria-label="Cerrar"
-            onClick={() => dialogRef.current?.close()}
-            className="-mr-2 grid size-11 place-items-center rounded-full hover:bg-secondary"
-          >
-            <Icon icon={Cancel01Icon} size={20} />
-          </button>
-        </div>
-        <div className="mx-auto aspect-4/5 max-h-[64dvh] overflow-hidden rounded-2xl border bg-secondary">
-          {data && (
-            <Image
-              src={data.url}
-              alt={`Imagen para compartir: ${data.title}`}
-              width={IMAGE_SIZE.width}
-              height={IMAGE_SIZE.height}
-              unoptimized
-              className="size-full animate-rise object-contain"
-            />
-          )}
-          {!data && !isError && (
-            <p role="status" className="grid size-full animate-pulse place-items-center text-sm">
-              Armando la imagen
-            </p>
-          )}
-          {isError && (
-            <div role="alert" className="grid size-full place-content-center gap-3 text-center">
-              <p>No se pudo armar la imagen.</p>
-              <Button variant="secondary" onClick={() => void refetch()}>
-                Reintentar
-              </Button>
-            </div>
-          )}
-        </div>
-        {data && <ImageActions {...data} />}
+      <div className="flex shrink-0 items-center justify-between px-5 pt-4 pb-2">
+        <h2 id="image-dialog-title" className="text-[22px] font-semibold">
+          Compartir imagen
+        </h2>
+        <button
+          type="button"
+          aria-label="Cerrar"
+          onClick={() => dialogRef.current?.close()}
+          className="-mr-2 grid size-11 place-items-center rounded-full hover:bg-secondary"
+        >
+          <Icon icon={Cancel01Icon} size={20} />
+        </button>
       </div>
+      <ScrollArea className="[--scroll-inset:1.25rem]">
+        <div className="pb-4">
+          <div className="mx-auto aspect-4/5 max-h-[64dvh] overflow-hidden rounded-2xl border bg-secondary">
+            {data && (
+              <Image
+                src={data.url}
+                alt={`Imagen para compartir: ${data.title}`}
+                width={IMAGE_SIZE.width}
+                height={IMAGE_SIZE.height}
+                unoptimized
+                className="size-full animate-rise object-contain"
+              />
+            )}
+            {!data && !isError && (
+              <p role="status" className="grid size-full animate-pulse place-items-center text-sm">
+                Armando la imagen
+              </p>
+            )}
+            {isError && (
+              <div role="alert" className="grid size-full place-content-center gap-3 text-center">
+                <p>No se pudo armar la imagen.</p>
+                <Button variant="secondary" onClick={() => void refetch()}>
+                  Reintentar
+                </Button>
+              </div>
+            )}
+          </div>
+          {data && <ImageActions {...data} />}
+        </div>
+      </ScrollArea>
     </dialog>
   )
 }

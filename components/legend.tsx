@@ -1,75 +1,153 @@
 'use client'
 
-import { levelLabel, levelsOf, SCALES } from '@/lib/hazard-levels'
-import { hasZones, type HazardId } from '@/lib/hazards'
+import type { CSSProperties } from 'react'
+import { BASE_LEVELS, levelLabel, levelsOf } from '@/lib/hazard-levels'
+import { isZoned, LAYERS, type LayerId, type ZonedLayerId } from '@/lib/layers'
 import { useMapStore } from '@/lib/map-store'
+import {
+  ALERT_COLOR,
+  CRITICAL_COLOR,
+  FAULT_COLORS,
+  MARKER_COLORS,
+  themed,
+} from '@/lib/marker-colors'
+import { SOIL_COLORS, SOIL_LABELS } from '@/lib/soils'
 import { LevelMeter } from './level-meter'
 
-type Key = { label: string; swatch: string }
+type Key = { label: string; shape: string; color?: string; text?: string }
 
-const DOT = 'size-3 rounded-full border-[1.5px]'
-const LINE = 'h-1 w-4 rounded-full'
+const DOT = 'rounded-full bg-(--key)'
+const LINE = 'h-1 w-5 rounded-full bg-(--key)'
 
 const GAP_KEY: Key = {
   label: 'Sin datos',
-  swatch: 'h-3 w-4 rounded-[3px] border border-muted-foreground bg-hatch',
+  shape: 'h-3 w-4 rounded-[3px] border border-muted-foreground bg-hatch',
 }
 
-const MARKER_KEYS: Record<HazardId, readonly Key[]> = {
-  flood: [GAP_KEY, { label: 'Punto crítico', swatch: `${DOT} border-primary bg-card` }],
-  landslide: [GAP_KEY, { label: 'Caso registrado', swatch: `${DOT} border-primary bg-card` }],
-  earthquake: [
-    { label: 'Sismo de este año', swatch: `${DOT} border-card bg-primary` },
-    { label: 'Sismo hasta 2023', swatch: `${DOT} border-foreground/60 bg-card` },
-    { label: 'Tsunami', swatch: 'h-3 w-4 rounded-[3px] border-[1.5px] border-primary' },
+const CRITICAL_KEY: Key = {
+  label: 'Zona crítica',
+  shape: 'h-3 w-3.5 bg-(--key) [clip-path:polygon(50%_0,100%_100%,0_100%)]',
+  color: themed(CRITICAL_COLOR),
+}
+
+const SOIL_KEYS: readonly Key[] = BASE_LEVELS.map((level) => ({
+  label: SOIL_LABELS[level],
+  shape: 'h-3 w-4 rounded-[3px] bg-(--key)',
+  color: themed({ light: SOIL_COLORS.light[level], dark: SOIL_COLORS.dark[level] }),
+}))
+
+const magnitudeKeys = (color: string): readonly Key[] => [
+  { label: 'Magnitud 4', shape: `size-1.5 ${DOT}`, color },
+  { label: '6', shape: `size-3 ${DOT}`, color },
+  { label: '8', shape: `size-5.5 ${DOT}`, color },
+]
+
+const KEYS: Partial<Record<LayerId, readonly Key[]>> = {
+  'plate-coupling': [
+    { label: 'Sismo grande y su año', shape: 'size-3 rounded-full border-2 border-foreground' },
+    { label: 'Zona trabada del mar', shape: 'text-sm font-bold', text: 'A1' },
   ],
+  flood: [
+    GAP_KEY,
+    { label: 'Caso registrado', shape: `size-3 ${DOT}`, color: themed(MARKER_COLORS.flood) },
+    {
+      label: 'Punto crítico de río',
+      shape: 'size-3 rounded-full border-2 border-(--key)',
+      color: themed(MARKER_COLORS['river-points']),
+    },
+    CRITICAL_KEY,
+  ],
+  landslide: [
+    GAP_KEY,
+    {
+      label: 'Caso registrado',
+      shape: `size-3 ${DOT}`,
+      color: themed(MARKER_COLORS['landslide-records']),
+    },
+    CRITICAL_KEY,
+  ],
+  'recent-earthquakes': magnitudeKeys(themed(MARKER_COLORS['recent-earthquakes'])),
+  'past-earthquakes': magnitudeKeys(themed(MARKER_COLORS['past-earthquakes'])),
   fault: [
-    { label: 'Activa', swatch: `${LINE} bg-(--fault-active)` },
-    { label: 'Posible', swatch: `${LINE} bg-(--fault-possible)` },
-    { label: 'Reciente, sin clasificar', swatch: `${LINE} bg-(--fault-quaternary)` },
+    { label: 'Activa', shape: LINE, color: themed(FAULT_COLORS.active) },
+    { label: 'Posible', shape: LINE, color: themed(FAULT_COLORS.possible) },
+    { label: 'Reciente, sin clasificar', shape: LINE, color: themed(FAULT_COLORS.quaternary) },
   ],
-  volcano: [
-    { label: 'Volcán activo', swatch: `${DOT} border-card bg-(--fault-active)` },
-    { label: 'Potencial', swatch: `${DOT} border-card bg-(--fault-quaternary)` },
-  ],
-  cold: [],
-  rain: [
-    { label: 'Estación', swatch: `${DOT} border-primary bg-card` },
-    { label: 'Sobre el límite', swatch: `${DOT} border-card bg-(--fault-active)` },
+  'rain-stations': [
+    {
+      label: 'Bajo el límite de SENAMHI',
+      shape: `size-3 ${DOT}`,
+      color: themed(MARKER_COLORS['rain-stations']),
+    },
+    { label: 'Sobre el límite', shape: `size-3 ${DOT}`, color: themed(ALERT_COLOR) },
   ],
 }
 
-const rowStyles = 'flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[13px] font-medium stagger'
+const SINGLE_COLORS: Partial<Record<LayerId, string>> = {
+  'river-points': themed(MARKER_COLORS['river-points']),
+  'landslide-records': themed(MARKER_COLORS['landslide-records']),
+  'active-volcanoes': themed(MARKER_COLORS['active-volcanoes']),
+  'potential-volcanoes': themed(MARKER_COLORS['potential-volcanoes']),
+}
+
 const itemStyles = 'flex items-center gap-1.5 whitespace-nowrap'
 
+const Swatch = ({ shape, color, text }: Omit<Key, 'label'>) => (
+  <span className={shape} style={color ? ({ '--key': color } as CSSProperties) : undefined}>
+    {text}
+  </span>
+)
+
+const LevelKeys = ({ layer }: { layer: ZonedLayerId }) =>
+  levelsOf(layer).map((level) => (
+    <li key={level} className={itemStyles}>
+      <LevelMeter layer={layer} level={level} className="h-3 w-4" />
+      {levelLabel(layer, level)}
+    </li>
+  ))
+
+const KEY_LIST = 'flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[13px] font-medium stagger'
+
+const KeyItems = ({ keys }: { keys: readonly Key[] }) =>
+  keys.map(({ label, ...swatch }) => (
+    <li key={label} className={itemStyles}>
+      <Swatch {...swatch} />
+      {label}
+    </li>
+  ))
+
+const SoilKeys = () => (
+  <div className="mb-2 border-b pb-2">
+    <p className="mb-1 text-xs text-muted-foreground">
+      En las ciudades estudiadas, qué tan firme es el suelo
+    </p>
+    <ul aria-label="Qué significa cada color del suelo" className={KEY_LIST}>
+      <KeyItems keys={SOIL_KEYS} />
+    </ul>
+  </div>
+)
+
 export const Legend = ({ className }: { className?: string }) => {
-  const hazard = useMapStore((state) => state.hazard)
-  const keys = MARKER_KEYS[hazard]
+  const layer = useMapStore((state) => state.layer)
+  const showsSoils = useMapStore((state) => state.showsSoils && state.layer === 'earthquake')
+  const singleColor = SINGLE_COLORS[layer]
+  if (singleColor)
+    return (
+      <div className={className}>
+        <p className="flex items-center gap-2 text-[13px] font-medium">
+          <Swatch shape={`size-3 ${DOT}`} color={singleColor} />
+          {LAYERS[layer].title}
+        </p>
+      </div>
+    )
   return (
     <div className={className}>
-      <p className="mb-1 text-xs text-muted-foreground">
-        {hasZones(hazard) ? SCALES[hazard].caption : 'Fallas geológicas'}
-      </p>
-      {hasZones(hazard) && (
-        <ul key={`${hazard}-levels`} aria-label="Niveles en el mapa" className={rowStyles}>
-          {levelsOf(hazard).map((level) => (
-            <li key={level} className={itemStyles}>
-              <LevelMeter hazard={hazard} level={level} className="h-3 w-4" />
-              {levelLabel(hazard, level)}
-            </li>
-          ))}
-        </ul>
-      )}
-      {keys.length > 0 && (
-        <ul key={`${hazard}-keys`} aria-label="Símbolos en el mapa" className={`${rowStyles} mt-1`}>
-          {keys.map(({ label, swatch }) => (
-            <li key={label} className={itemStyles}>
-              <span className={swatch} />
-              {label}
-            </li>
-          ))}
-        </ul>
-      )}
+      {showsSoils && <SoilKeys />}
+      <p className="mb-1 text-xs text-muted-foreground">{LAYERS[layer].title}</p>
+      <ul key={layer} aria-label="Qué significa cada color" className={KEY_LIST}>
+        {isZoned(layer) && <LevelKeys layer={layer} />}
+        <KeyItems keys={KEYS[layer] ?? []} />
+      </ul>
     </div>
   )
 }

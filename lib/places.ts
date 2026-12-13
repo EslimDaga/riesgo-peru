@@ -1,5 +1,6 @@
 import { distanceInMeters } from './geometry.ts'
-import type { HazardId } from './hazards.ts'
+import type { HazardLevel } from './hazard-levels.ts'
+import type { LayerId } from './layers.ts'
 import type { LevelSummary } from './level-summary.ts'
 import type { LngLat } from './url-state.ts'
 
@@ -7,10 +8,15 @@ export type PlaceBox = readonly [west: number, south: number, east: number, nort
 
 export type Place = { code: string; name: string; detail: string; box: PlaceBox }
 
-export type PlaceHazard = { levels?: LevelSummary | null; markers?: number; tsunami?: number }
+export type PlaceLayer = {
+  levels?: LevelSummary | null
+  level?: HazardLevel
+  count?: number
+  blocks?: number
+}
 
 export type PlaceProfile = Place & {
-  hazards: Record<HazardId, PlaceHazard>
+  layers: Record<LayerId, PlaceLayer>
   outline: readonly (readonly (readonly [number, number])[])[]
 }
 

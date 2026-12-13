@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { parseRecentSearches, withRecentSearch } from '@/lib/recent-searches'
 import { toAddressOption, toPlaceOption, type PlaceOption } from '@/lib/search-options'
-import { suggestionReason } from '@/lib/suggestions'
+import { mostMarked, suggestionReason } from '@/lib/suggestions'
 
 const place = (code: string): PlaceOption =>
   toPlaceOption({ code, name: `Place ${code}`, detail: 'Distrito en Lima', box: [0, 0, 1, 1] })
@@ -39,16 +39,26 @@ describe('recent searches', () => {
 
 describe('suggestionReason', () => {
   it.each([
-    [
-      'flood',
-      { levels: [2.6, 0, 34.8, 0], markers: 8 },
-      '35 % de su área en nivel alto o muy alto',
-    ],
-    ['flood', { levels: [27, 17, 0.9, 0], markers: 119 }, '119 puntos críticos de ríos'],
-    ['earthquake', { levels: [0, 0, 0, 100], tsunami: 4 }, 'Muy propenso, con peligro de tsunami'],
-    ['earthquake', { levels: [0, 0, 100, 0] }, 'Propenso a sismos'],
-    ['fault', { markers: 270 }, '270 tramos de falla'],
-  ] as const)('explains %s with real numbers', (hazard, summary, reason) => {
-    expect(suggestionReason(hazard, summary)).toBe(reason)
+    ['flood', { levels: [2.6, 0, 34.8, 0] }, '35 % de su área en nivel alto o muy alto'],
+    ['river-points', { count: 119 }, '119 puntos críticos de ríos'],
+    ['earthquake', { levels: [0, 0, 0, 100] }, 'Sacudida severa'],
+    ['tsunami', { level: 4 }, 'Nivel muy alto de tsunami'],
+    ['earthquake-districts', { level: 3 }, 'Nivel alto de sismos'],
+    ['fault', { count: 270 }, '270 tramos de falla'],
+  ] as const)('explains %s with real numbers', (layer, summary, reason) => {
+    expect(suggestionReason(layer, summary)).toBe(reason)
+  })
+})
+
+describe('mostMarked', () => {
+  it('picks the districts with most markers, at most two per region', () => {
+    const counts = new Map([
+      ['150101', 9],
+      ['150102', 8],
+      ['150103', 7],
+      ['110101', 3],
+      ['080101', 5],
+    ])
+    expect(mostMarked(counts)).toEqual(['150101', '150102', '080101', '110101'])
   })
 })

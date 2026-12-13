@@ -3,7 +3,8 @@ import { rename, rm } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { promisify } from 'node:util'
-import { HAZARD_LEVELS, type LevelColors } from '../../lib/hazard-levels.ts'
+import { levelColor, levelsOf } from '../../lib/hazard-levels.ts'
+import type { OverviewId } from '../../lib/layers.ts'
 import { TILE_CACHE_DIR, TILES_DIR } from '../lib/paths.ts'
 import { encodeIndexedPng } from '../lib/png.ts'
 import { shrinkGrid, TILE_SIZE, type LevelTiles } from '../lib/raster.ts'
@@ -67,16 +68,12 @@ export const overviewFiles = (name: string) => ({
   dark: `${name}-overview-dark.pmtiles`,
 })
 
-export const buildOverview = async (
-  name: string,
-  grid: LevelTiles,
-  colors: Record<'light' | 'dark', LevelColors>,
-) => {
+export const buildOverview = async (layer: OverviewId, grid: LevelTiles) => {
   const pyramid = buildPyramid(grid)
   for (const theme of ['light', 'dark'] as const)
     await writeArchive(
-      `${name}-overview-${theme}`,
+      `${layer}-overview-${theme}`,
       pyramid,
-      HAZARD_LEVELS.map((level) => colors[theme][level]),
+      levelsOf(layer).map((level) => levelColor(layer, theme, level)),
     )
 }

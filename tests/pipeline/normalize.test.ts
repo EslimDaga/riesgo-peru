@@ -20,6 +20,7 @@ import {
 } from '../../scripts/normalize/levels.ts'
 import { formatPlaceName } from '../../scripts/normalize/places.ts'
 import { isAboveLimit, toIsoDate } from '../../scripts/normalize/rain.ts'
+import { createThinner } from '../../scripts/normalize/thinning.ts'
 
 describe('levels', () => {
   it.each([
@@ -86,6 +87,8 @@ describe('levels', () => {
 describe('landslide events', () => {
   it('names the type from the second code', () => {
     expect(landslideType('1000|1300|1310')).toBe('Deslizamiento')
+    expect(landslideType('1000|1500|1504')).toBe('Huaico')
+    expect(landslideType('1000|1500|1505')).toBe('Flujo de lodo')
     expect(landslideType(null)).toBe('Movimiento en masa')
   })
 
@@ -115,7 +118,7 @@ describe('earthquakes', () => {
   })
 
   it('shows strong earthquakes from farther away', () => {
-    expect([8, 6.2, 5, 3.1].map(firstVisibleZoom)).toEqual([4, 5, 6, 7])
+    expect([8, 6.2, 5.6, 5, 3.1].map(firstVisibleZoom)).toEqual([3, 3, 5, 6, 7])
   })
 })
 
@@ -138,12 +141,15 @@ describe('rain stations', () => {
   })
 })
 
+const DETAILS = { measures: null, families: 0, danger: null, link: null }
+
 describe('groupCriticalPoints', () => {
   const record = (lng: number, year: number | null, sector: string) => ({
     position: [lng, -14] as [number, number],
     year,
     sector,
     river: 'Ica',
+    details: { ...DETAILS, homes: year ?? 0 },
   })
 
   it('merges yearly records of one place', () => {
@@ -153,7 +159,13 @@ describe('groupCriticalPoints', () => {
       record(-75.7, 2020, 'Mollendo'),
     ])
     expect(points).toEqual([
-      { position: [-75.7, -14], sector: 'Mollendo', river: 'Ica', years: '2017-2020' },
+      {
+        position: [-75.7, -14],
+        sector: 'Mollendo',
+        river: 'Ica',
+        years: '2017-2020',
+        details: { ...DETAILS, homes: 2020 },
+      },
     ])
   })
 
@@ -232,5 +244,16 @@ describe('formatPlaceName', () => {
     ['SAN MARTIN', 'San Martín'],
   ])('formats %s', (raw, formatted) => {
     expect(formatPlaceName(raw)).toBe(formatted)
+  })
+})
+
+describe('createThinner', () => {
+  it('keeps one marker per cell from far away and every marker up close', () => {
+    const firstZoomAt = createThinner()
+    expect(firstZoomAt([-75.001, -14.001])).toBe(3)
+    expect(firstZoomAt([-75.001, -14.001])).toBe(8)
+    expect(firstZoomAt([-75.03, -14.03])).toBe(7)
+    expect(firstZoomAt([-75.08, -14.08])).toBe(6)
+    expect(firstZoomAt([-71.5, -16.4])).toBe(3)
   })
 })

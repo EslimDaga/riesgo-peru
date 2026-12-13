@@ -1,7 +1,7 @@
 import { addProtocol, getVersion, setWorkerUrl, type Map as MapLibreMap } from 'maplibre-gl'
 import { Protocol } from 'pmtiles'
 import { openArchive, openMapArchive } from './archives'
-import { ARCHIVE_OF, hasZones, type HazardId } from './hazards'
+import { archiveOf, hasOverview, type LayerId } from './layers'
 import type { Manifest } from './manifest'
 import { createMapImage } from './map-images'
 import { buildMapStyle, OVERVIEW_TILE_PIXELS, type StyleOptions } from './map-style'
@@ -26,8 +26,8 @@ const register = (file: string) => {
   return archive.source.getKey()
 }
 
-const overviewFile = ({ overviews }: Manifest, hazard: HazardId, theme: Theme) =>
-  hasZones(hazard) ? overviews[hazard][theme] : null
+const overviewFile = ({ overviews }: Manifest, layer: LayerId, theme: Theme) =>
+  hasOverview(layer) ? overviews[layer][theme] : null
 
 export const addImageResolver = (map: MapLibreMap) =>
   map.setMissingStyleImageResolver((id) => {
@@ -37,25 +37,25 @@ export const addImageResolver = (map: MapLibreMap) =>
 
 export const createStyle = (manifest: Manifest, options: Omit<StyleOptions, 'urls'>) => {
   const { files } = manifest
-  const overview = overviewFile(manifest, options.hazard, options.theme)
+  const overview = overviewFile(manifest, options.layer, options.theme)
   return buildMapStyle({
     ...options,
     urls: {
       basemap: register(files.basemap),
       boundaries: register(files.boundaries),
-      detail: register(files[ARCHIVE_OF[options.hazard]]),
+      detail: register(files[archiveOf(options.layer)]),
       overview: overview && register(overview),
     },
   })
 }
 
-type Destination = { view: MapView; viewport: Viewport; hazard: HazardId; theme: Theme }
+type Destination = { view: MapView; viewport: Viewport; layer: LayerId; theme: Theme }
 
-const hazardTiles = (manifest: Manifest, { view, viewport, hazard, theme }: Destination) => {
-  const overview = overviewFile(manifest, hazard, theme)
+const layerTiles = (manifest: Manifest, { view, viewport, layer, theme }: Destination) => {
+  const overview = overviewFile(manifest, layer, theme)
   if (view.zoom >= FIRST_DETAIL_ZOOM || !overview)
     return {
-      file: manifest.files[ARCHIVE_OF[hazard]],
+      file: manifest.files[archiveOf(layer)],
       tiles: visibleTiles(view, viewport, {
         tilePixels: VECTOR_TILE_PIXELS,
         maxZoom: LAST_VECTOR_ZOOM,
@@ -81,7 +81,7 @@ export const preloadDestination = (manifest: Manifest, destination: Destination)
       rounded: false,
     }),
   }
-  ;[basemap, hazardTiles(manifest, destination)].forEach(({ file, tiles }) =>
+  ;[basemap, layerTiles(manifest, destination)].forEach(({ file, tiles }) =>
     tiles.forEach(({ zoom, x, y }) => {
       openArchive(file)
         .getZxy(zoom, x, y)

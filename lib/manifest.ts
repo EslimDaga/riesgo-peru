@@ -1,9 +1,11 @@
 import { z } from 'zod'
-import { HAZARD_IDS, ZONED_HAZARD_IDS } from './hazards.ts'
+import { HAZARD_IDS } from './hazards.ts'
+import { LAYER_IDS, OVERVIEW_IDS } from './layers.ts'
 
-const layerSchema = z.object({
+const sourceSchema = z.object({
   id: z.string(),
   hazard: z.enum(HAZARD_IDS),
+  layers: z.array(z.enum(LAYER_IDS)).min(1),
   title: z.string(),
   producer: z.string(),
   sourceUrl: z.url(),
@@ -33,13 +35,18 @@ export const manifestSchema = z.object({
     landslide: z.string(),
     hazards: z.string(),
   }),
-  overviews: z.record(z.enum(ZONED_HAZARD_IDS), overviewSchema),
-  layers: z.array(layerSchema).min(1),
+  overviews: z.record(z.enum(OVERVIEW_IDS), overviewSchema),
+  sources: z.array(sourceSchema).min(1),
   latestEarthquake: latestEarthquakeSchema.nullable(),
-  suggestions: z.record(z.enum(HAZARD_IDS), z.array(suggestionSchema)),
+  suggestions: z.record(z.enum(LAYER_IDS), z.array(suggestionSchema)),
 })
 
-export type ManifestLayer = z.infer<typeof layerSchema>
+export const publishedFilesSchema = manifestSchema
+  .pick({ files: true })
+  .extend({ overviews: z.record(z.string(), overviewSchema) })
+
+export type DataSource = z.infer<typeof sourceSchema>
 export type Suggestion = z.infer<typeof suggestionSchema>
 export type LatestEarthquake = z.infer<typeof latestEarthquakeSchema>
 export type Manifest = z.infer<typeof manifestSchema>
+export type PublishedFiles = z.infer<typeof publishedFilesSchema>

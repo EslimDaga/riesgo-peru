@@ -7,7 +7,7 @@ export const revalidate = 3600
 
 const HomePage = async () => (
   <AppProviders manifest={await readManifest()}>
-    <div className="relative flex h-dvh flex-col overflow-hidden">
+    <div className="flex h-dvh flex-col overflow-hidden">
       <SiteHeader />
       <MapShell />
     </div>

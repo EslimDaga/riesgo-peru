@@ -1,18 +1,19 @@
 import { resolve } from 'node:path'
 import { z } from 'zod'
-import { LEVEL_COLORS } from '../../../lib/hazard-levels.ts'
 import { hasZones } from '../../../lib/hazards.ts'
+import { hasOverview } from '../../../lib/layers.ts'
+import { DETAILS_ZOOM } from '../../../lib/point-query.ts'
 import { writeLines } from '../../lib/ndjson.ts'
 import { TILE_CACHE_DIR } from '../../lib/paths.ts'
 import { createLevelGrid } from '../../lib/raster.ts'
 import { buildTiles } from '../../lib/tippecanoe.ts'
 import { hasEnoughData } from '../../normalize/level-summary.ts'
 import { VERY_LOW } from '../../normalize/levels.ts'
-import type { Area } from '../areas.ts'
+import type { Area, Areas } from '../areas.ts'
 import type { DistrictFinder } from '../district-finder.ts'
 import { normalizedLayer, toFeature } from '../features.ts'
 import { buildOverview, GRID_ZOOM } from '../overview.ts'
-import type { HazardSource, Marker } from './source.ts'
+import type { DetailedSource, HazardSource, Marker, MarkerSource, ShapeSource } from './source.ts'
 
 export const areaCountsSchema = z.object({
   levels: z.array(z.tuple([z.string(), z.array(z.number())])),
@@ -20,6 +21,7 @@ export const areaCountsSchema = z.object({
 })
 
 export const markerCountsSchema = z.array(z.tuple([z.string(), z.number()]))
+export const blockCountsSchema = z.array(z.tuple([z.string(), z.array(z.number())]))
 
 export type AreaCounts = z.infer<typeof areaCountsSchema>
 export type MarkerCounts = z.infer<typeof markerCountsSchema>
@@ -27,7 +29,9 @@ export type MarkerCounts = z.infer<typeof markerCountsSchema>
 const MAX_ZOOM = 14
 const ASSESSED_GRID_ZOOM = 9
 const ASSESSED = 1
-const OVERLAY_ZOOMS = [4, MAX_ZOOM] as const
+const FIRST_ZOOM = 3
+const ALL_ZOOMS = [FIRST_ZOOM, MAX_ZOOM] as const
+const DETAILS_ZOOMS = [DETAILS_ZOOM, DETAILS_ZOOM] as const
 const EXACT = ['--no-feature-limit', '--no-tile-size-limit', '--no-tiny-polygon-reduction']
 const ZONE_OPTIONS = [
   ...EXACT,
@@ -48,13 +52,23 @@ const buildLayer = async (
   await buildTiles(tileCache(name), [normalizedLayer(name)], zooms, options)
 }
 
-const buildZones = async (source: HazardSource, districts: readonly Area[]) => {
+const SHAPE_OPTIONS = [
+  ...EXACT,
+  '--drop-rate=1',
+  '--simplification=2',
+  '--no-simplification-of-shared-nodes',
+]
+
+const DETAILED_OPTIONS = [...EXACT, '--preserve-input-order', '--simplify-only-low-zooms']
+
+const buildZones = async (source: HazardSource, areas: Areas) => {
   const { id, readZones } = source
+  const { districts } = areas
   if (!readZones || !hasZones(id)) return null
   const grid = createLevelGrid(GRID_ZOOM)
   const assessed = createLevelGrid(ASSESSED_GRID_ZOOM)
   const paintZones = async function* () {
-    for await (const { geometry, level } of readZones(districts)) {
+    for await (const { geometry, level } of readZones(areas)) {
       if (level === VERY_LOW) {
         assessed.paint(geometry, ASSESSED)
         continue
@@ -65,8 +79,10 @@ const buildZones = async (source: HazardSource, districts: readonly Area[]) => {
   }
   await writeLines(normalizedLayer(`${id}_zones`).path, paintZones())
   const levels = new Map(districts.map(({ code, geometry }) => [code, grid.countLevels(geometry)]))
-  await buildOverview(id, grid.tiles, LEVEL_COLORS[id])
-  await buildLayer(`${id}_zones`, [GRID_ZOOM, MAX_ZOOM], ZONE_OPTIONS)
+  if (hasOverview(id)) {
+    await buildOverview(id, grid.tiles)
+    await buildLayer(`${id}_zones`, [GRID_ZOOM, MAX_ZOOM], ZONE_OPTIONS)
+  } else await buildLayer(`${id}_zones`, ALL_ZOOMS, SHAPE_OPTIONS)
   const gaps = districts.filter(
     ({ code, geometry }) =>
       !hasEnoughData(levels.get(code) ?? []) && !hasEnoughData(assessed.countLevels(geometry)),
@@ -79,7 +95,7 @@ const buildGaps = async (id: string, gaps: readonly Area[]) => {
     normalizedLayer(`${id}_gaps`).path,
     gaps.map(({ geometry, code }) => toFeature(geometry, { code })),
   )
-  await buildLayer(`${id}_gaps`, OVERLAY_ZOOMS, [...EXACT, '--simplification=4'])
+  await buildLayer(`${id}_gaps`, ALL_ZOOMS, [...EXACT, '--simplification=4'])
 }
 
 const verticesOf = ({ geometry }: Marker) => {
@@ -88,54 +104,88 @@ const verticesOf = ({ geometry }: Marker) => {
 }
 
 export const buildMarkers = async (
-  source: HazardSource,
+  { layer, hasDetails, read }: MarkerSource,
+  areas: Areas,
   findDistrict: DistrictFinder,
 ): Promise<MarkerCounts> => {
-  const { id, readMarkers, markerZooms } = source
   const counts = new Map<string, number>()
-  if (!readMarkers) return []
+  const places = new Map(areas.districts.map(({ code, name, region }) => [code, { name, region }]))
+  const details: object[] = []
   const countMarkers = async function* () {
-    for await (const marker of readMarkers()) {
+    for await (const marker of read(areas)) {
       const codes = new Set(verticesOf(marker).map(([lng = 0, lat = 0]) => findDistrict(lng, lat)))
       for (const code of codes) if (code) counts.set(code, (counts.get(code) ?? 0) + 1)
+      const ref = hasDetails ? { ref: details.length + 1 } : {}
+      if (hasDetails) {
+        const place = places.get([...codes][0] ?? '')
+        details.push(
+          toFeature(marker.geometry, {
+            ...ref,
+            ...marker.details,
+            ...(place && { district: place.name, region: place.region }),
+          }),
+        )
+      }
       yield {
-        ...toFeature(marker.geometry, marker.properties),
+        ...toFeature(marker.geometry, { ...marker.properties, ...ref }),
         ...(marker.firstZoom && { tippecanoe: { minzoom: marker.firstZoom } }),
       }
     }
   }
-  await writeLines(normalizedLayer(`${id}_markers`).path, countMarkers())
-  await buildLayer(`${id}_markers`, markerZooms, [...EXACT, '--drop-rate=1'])
+  await writeLines(normalizedLayer(`${layer}_markers`).path, countMarkers())
+  await buildLayer(`${layer}_markers`, ALL_ZOOMS, [...EXACT, '--drop-rate=1'])
+  if (hasDetails) {
+    await writeLines(normalizedLayer(`${layer}_details`).path, details)
+    await buildLayer(`${layer}_details`, DETAILS_ZOOMS, [...EXACT, '--drop-rate=1'])
+  }
   return [...counts]
 }
 
-const buildOverlay = async ({ id, readOverlay }: HazardSource, districts: readonly Area[]) => {
-  if (!readOverlay) return
-  const features = async function* () {
-    for await (const { geometry, properties } of readOverlay(districts))
-      yield toFeature(geometry, properties)
-  }
-  await writeLines(normalizedLayer(`${id}_overlay`).path, features())
-  await buildLayer(`${id}_overlay`, OVERLAY_ZOOMS, [...EXACT, '--simplification=4'])
+const buildShapes = async ({ name, firstZoom = FIRST_ZOOM, read }: ShapeSource, areas: Areas) => {
+  await writeLines(normalizedLayer(name).path, read(areas))
+  await buildLayer(name, [firstZoom, MAX_ZOOM], SHAPE_OPTIONS)
 }
 
-export const tileLayersOf = ({ id, marksGaps, ...source }: HazardSource) =>
+const buildDetailed = async ({ layer, read }: DetailedSource) => {
+  const name = `${layer}_zones`
+  const grid = createLevelGrid(GRID_ZOOM)
+  const paintShapes = async function* () {
+    for await (const { geometry, properties } of read()) {
+      grid.paint(geometry, properties.level)
+      yield toFeature(geometry, properties)
+    }
+  }
+  await writeLines(normalizedLayer(name).path, paintShapes())
+  await buildOverview(layer, grid.tiles)
+  await buildLayer(name, [GRID_ZOOM, MAX_ZOOM], DETAILED_OPTIONS)
+}
+
+export const tileLayersOf = ({
+  id,
+  marksGaps,
+  readZones,
+  shapes = [],
+  detailed = [],
+  markers,
+}: HazardSource) =>
   [
-    source.readZones && `${id}_zones`,
+    readZones && `${id}_zones`,
     marksGaps && `${id}_gaps`,
-    source.readMarkers && `${id}_markers`,
-    source.readOverlay && `${id}_overlay`,
+    ...shapes.map(({ name }) => name),
+    ...detailed.map(({ layer }) => `${layer}_zones`),
+    ...markers.flatMap(({ layer, hasDetails }) => [
+      `${layer}_markers`,
+      hasDetails && `${layer}_details`,
+    ]),
   ]
     .filter((name) => typeof name === 'string')
     .map(tileCache)
 
-export const buildAreas = async (
-  source: HazardSource,
-  districts: readonly Area[],
-): Promise<AreaCounts> => {
-  const zones = await buildZones(source, districts)
+export const buildAreas = async (source: HazardSource, areas: Areas): Promise<AreaCounts> => {
+  const zones = await buildZones(source, areas)
   const gaps = (source.marksGaps && zones?.gaps) || []
   if (source.marksGaps) await buildGaps(source.id, gaps)
-  await buildOverlay(source, districts)
+  for (const shape of source.shapes ?? []) await buildShapes(shape, areas)
+  for (const detailed of source.detailed ?? []) await buildDetailed(detailed)
   return { levels: [...(zones?.levels ?? [])], gaps: gaps.map(({ code }) => code) }
 }

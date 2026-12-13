@@ -13,14 +13,8 @@ export const hasEnoughData = (counts: readonly number[]) =>
   coveredShare(counts) >= MIN_COVERED_SHARE
 
 export const summarizeLevels = (counts: readonly number[]): LevelSummary => {
-  const [empty = 0, low = 0, medium = 0, high = 0, veryHigh = 0] = counts
-  const total = empty + low + medium + high + veryHigh || 1
-  return [
-    toPercent(low, total),
-    toPercent(medium, total),
-    toPercent(high, total),
-    toPercent(veryHigh, total),
-  ]
+  const total = counts.reduce((sum, count) => sum + count, 0) || 1
+  return counts.slice(1).map((count) => toPercent(count, total))
 }
 
 const valuesUnder = <T>(values: ReadonlyMap<string, T>, codePrefix: string) =>

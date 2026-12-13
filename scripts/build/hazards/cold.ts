@@ -13,8 +13,8 @@ const readZones = async function* (): AsyncGenerator<Zone> {
 
 export const coldSource: HazardSource = {
   id: 'cold',
-  inputs: [{ id: FROST, title: 'Días con helada al año', stage: 'areas' }],
-  markerZooms: [4, 14],
+  inputs: [{ id: FROST, title: 'Días con helada al año', layers: ['cold'] }],
   marksGaps: false,
   readZones,
+  markers: [],
 }

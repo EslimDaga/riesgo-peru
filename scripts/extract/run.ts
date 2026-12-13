@@ -13,7 +13,9 @@ import {
 } from '../lib/arcgis.ts'
 import { RemoteError, type Http } from '../lib/http.ts'
 import { fetchWfsFeatures, type WfsPage } from '../lib/wfs.ts'
-import type { ArcgisLayer, LayerSource, WfsLayer } from '../sources.ts'
+import { fetchPdfAreas } from '../lib/geo-pdf.ts'
+import { fetchColoredCells } from '../lib/map-image.ts'
+import type { ArcgisLayer, GeoPdfLayer, LayerSource, RasterLayer, WfsLayer } from '../sources.ts'
 import {
   dropOldParts,
   listParts,
@@ -94,20 +96,48 @@ const planArcgis = async (layer: ArcgisLayer, http: Http): Promise<Plan> => {
 }
 
 const planWfs = async (layer: WfsLayer, http: Http): Promise<Plan> => {
-  const read = (page: WfsPage) => fetchWfsFeatures(http, layer.url, layer.typeName, page)
+  const pageSize = layer.pageSize ?? WFS_PAGE_SIZE
+  const read = (page: WfsPage) => fetchWfsFeatures(http, layer, page)
   const { totalFeatures } = await read({ start: 0, size: 1 })
   const load = async ({ start, end }: IdWindow) =>
     (await read({ start, size: end - start + 1 })).features
   return {
     expected: totalFeatures,
-    signature: `${totalFeatures}-${WFS_PAGE_SIZE}`,
-    windows: rangeWindows(0, totalFeatures - 1, WFS_PAGE_SIZE),
+    signature: `${totalFeatures}-${pageSize}`,
+    windows: rangeWindows(0, totalFeatures - 1, pageSize),
     load,
   }
 }
 
-const planLayer = (layer: LayerSource, http: Http) =>
-  layer.kind === 'arcgis' ? planArcgis(layer, http) : planWfs(layer, http)
+const planRaster = async (layer: RasterLayer, http: Http): Promise<Plan> => {
+  const cells = await fetchColoredCells(http, layer)
+  return {
+    expected: cells.length,
+    signature: `${cells.length}-${fingerprint(cells.map((cell) => JSON.stringify(cell)))}`,
+    windows: [{ start: 0, end: 0 }],
+    load: async () => cells,
+  }
+}
+
+const planGeoPdf = async (layer: GeoPdfLayer, http: Http): Promise<Plan> => ({
+  expected: layer.count,
+  signature: `${layer.count}-${fingerprint([layer.url, ...Object.keys(layer.colors)])}`,
+  windows: [{ start: 0, end: 0 }],
+  load: () => fetchPdfAreas(http, layer),
+})
+
+const planLayer = (layer: LayerSource, http: Http): Promise<Plan> => {
+  switch (layer.kind) {
+    case 'arcgis':
+      return planArcgis(layer, http)
+    case 'wfs':
+      return planWfs(layer, http)
+    case 'raster':
+      return planRaster(layer, http)
+    case 'geo-pdf':
+      return planGeoPdf(layer, http)
+  }
+}
 
 const collectWindow = async (
   window: IdWindow,

@@ -20,10 +20,7 @@ const TICSANI: readonly { id: string; level: HazardLevel }[] = [
   { id: 'ingemmet-ticsani-high', level: 3 },
 ]
 
-const ACTIVITY = new Map([
-  ['Activo', 'active'],
-  ['Potencial Activo', 'potential'],
-])
+const VOLCANO_CATEGORIES = ['Activo', 'Potencial Activo']
 
 const readZones = async function* (): AsyncGenerator<Zone> {
   for await (const { geometry, properties } of readLayer(UBINAS, ubinasSchema)) {
@@ -39,40 +36,43 @@ const readZones = async function* (): AsyncGenerator<Zone> {
     for await (const { geometry } of readLayer(id, anyAreaSchema)) yield { geometry, level }
 }
 
-const readMarkers = async function* (): AsyncGenerator<Marker> {
-  for (const id of [ACTIVE, OTHERS])
-    for await (const { geometry, properties } of readLayer(id, volcanoSchema)) {
-      const activity = ACTIVITY.get(properties.CATEGORIA)
-      if (activity)
+const readVolcanoes = (id: string) =>
+  async function* (): AsyncGenerator<Marker> {
+    for await (const { geometry, properties } of readLayer(id, volcanoSchema))
+      if (VOLCANO_CATEGORIES.includes(properties.CATEGORIA))
         yield {
           geometry,
           properties: withoutBlanks({
-            activity,
             name: formatPlaceName(properties.NOMBRE.replace('(*)', '')),
             altitude: properties.ALTITUD,
           }),
         }
-    }
-}
+  }
 
 export const volcanoSource: HazardSource = {
   id: 'volcano',
   inputs: [
-    { id: ACTIVE, title: 'Volcanes activos', stage: 'markers' },
-    { id: OTHERS, title: 'Volcanes potencialmente activos', stage: 'markers' },
-    { id: UBINAS, title: 'Mapa de peligro del Ubinas', stage: 'areas' },
-    { id: 'ingemmet-sabancaya-hazard', title: 'Mapa de peligro del Sabancaya', stage: 'areas' },
-    { id: 'ingemmet-misti-hazard', title: 'Mapa de peligro del Misti', stage: 'areas' },
-    { id: 'ingemmet-ticsani-low', title: 'Mapa de peligro bajo del Ticsani', stage: 'areas' },
+    { id: ACTIVE, title: 'Volcanes activos', layers: ['active-volcanoes'] },
+    { id: OTHERS, title: 'Volcanes potencialmente activos', layers: ['potential-volcanoes'] },
+    { id: UBINAS, title: 'Mapa de peligro del Ubinas', layers: ['volcano'] },
+    {
+      id: 'ingemmet-sabancaya-hazard',
+      title: 'Mapa de peligro del Sabancaya',
+      layers: ['volcano'],
+    },
+    { id: 'ingemmet-misti-hazard', title: 'Mapa de peligro del Misti', layers: ['volcano'] },
+    { id: 'ingemmet-ticsani-low', title: 'Mapa de peligro bajo del Ticsani', layers: ['volcano'] },
     {
       id: 'ingemmet-ticsani-moderate',
       title: 'Mapa de peligro moderado del Ticsani',
-      stage: 'areas',
+      layers: ['volcano'],
     },
-    { id: 'ingemmet-ticsani-high', title: 'Mapa de peligro alto del Ticsani', stage: 'areas' },
+    { id: 'ingemmet-ticsani-high', title: 'Mapa de peligro alto del Ticsani', layers: ['volcano'] },
   ],
-  markerZooms: [4, 14],
   marksGaps: false,
   readZones,
-  readMarkers,
+  markers: [
+    { layer: 'active-volcanoes', read: readVolcanoes(ACTIVE) },
+    { layer: 'potential-volcanoes', read: readVolcanoes(OTHERS) },
+  ],
 }

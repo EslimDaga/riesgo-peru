@@ -20,6 +20,7 @@ describe('unmarkedShare', () => {
 
   it('never goes below zero because of rounding', () => {
     expect(unmarkedShare([60.1, 40, 0, 0])).toBe(0)
+    expect(unmarkedShare([0.7, 9.5, 17.7, 28.9, 43.1])).toBe(0)
   })
 })
 

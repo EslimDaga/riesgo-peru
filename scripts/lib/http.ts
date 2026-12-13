@@ -18,6 +18,8 @@ export class AccessRestrictedError extends Error {
 
 export type Http = {
   json: <T>(url: string, schema: z.ZodType<T>) => Promise<T>
+  image: (url: string) => Promise<Buffer>
+  pdf: (url: string) => Promise<Buffer>
 }
 
 export type HttpOptions = {
@@ -66,6 +68,15 @@ const readPayload = async (response: Response, url: string): Promise<unknown> =>
   return payload
 }
 
+const readFile = (type: string) => async (response: Response, url: string) => {
+  if (response.ok && response.headers.get('content-type')?.startsWith(type))
+    return Buffer.from(await response.arrayBuffer())
+  await readPayload(response, url)
+  throw new RemoteError(`No ${type} file from ${url}`, 'overloaded')
+}
+
+type Read<T> = (response: Response, url: string) => Promise<T>
+
 const causeSchema = z.object({ cause: z.object({ code: z.string() }) })
 
 const describeFailure = (error: unknown) => {
@@ -98,26 +109,30 @@ export const createHttp = ({
     if (delay > 0) await sleep(delay)
   }
 
-  const request = async (url: string) => {
+  const request = async <T>(url: string, read: Read<T>) => {
     await waitForSlot(new URL(url).host)
     const response = await fetchImpl(url, {
       headers: { 'user-agent': USER_AGENT },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })
-    return readPayload(response, url)
+    return read(response, url)
   }
 
-  const requestWithRetry = async (url: string, attempt = 0): Promise<unknown> => {
+  const requestWithRetry = async <T>(url: string, read: Read<T>, attempt = 0): Promise<T> => {
     try {
-      return await request(url)
+      return await request(url, read)
     } catch (cause) {
       const error = toKnownError(cause)
       const delay = RETRY_DELAYS_MS[attempt]
       if (!canRetry(error) || delay === undefined) throw error
       await sleep(delay)
-      return requestWithRetry(url, attempt + 1)
+      return requestWithRetry(url, read, attempt + 1)
     }
   }
 
-  return { json: async (url, schema) => schema.parse(await requestWithRetry(url)) }
+  return {
+    json: async (url, schema) => schema.parse(await requestWithRetry(url, readPayload)),
+    image: (url) => requestWithRetry(url, readFile('image/')),
+    pdf: (url) => requestWithRetry(url, readFile('application/pdf')),
+  }
 }

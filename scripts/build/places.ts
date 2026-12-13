@@ -1,7 +1,16 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { HAZARD_IDS, type HazardId } from '../../lib/hazards.ts'
-import type { Place, PlaceHazard, PlaceProfile } from '../../lib/places.ts'
+import { BASE_LEVELS, type HazardLevel } from '../../lib/hazard-levels.ts'
+import type { HazardId } from '../../lib/hazards.ts'
+import {
+  isDistrictLayer,
+  isMarkerLayer,
+  LAYER_IDS,
+  type DistrictLayerId,
+  type LayerId,
+  type MarkedLayerId,
+} from '../../lib/layers.ts'
+import type { Place, PlaceLayer, PlaceProfile } from '../../lib/places.ts'
 import { PLACES_PATH, PROFILES_DIR } from '../lib/paths.ts'
 import { boundingBox, outerPoints, type AreaGeometry } from '../normalize/geometry.ts'
 import {
@@ -11,15 +20,20 @@ import {
   sumUnder,
 } from '../normalize/level-summary.ts'
 import type { Area, Areas } from './areas.ts'
+import type { DistrictLevels } from './hazards/source.ts'
 import { buildOutline } from './outline.ts'
 
-export type HazardCounts = {
+export type AreaCounts = {
   levels: ReadonlyMap<string, readonly number[]>
   gaps: ReadonlySet<string>
-  markers: ReadonlyMap<string, number>
 }
 
-export type AllCounts = ReadonlyMap<HazardId, HazardCounts>
+export type AllCounts = {
+  areas: ReadonlyMap<HazardId, AreaCounts>
+  markers: ReadonlyMap<MarkedLayerId, ReadonlyMap<string, number>>
+  districts: DistrictLevels
+  blocks: ReadonlyMap<string, readonly number[]>
+}
 
 const COORDINATE_FACTOR = 10_000
 const DISTRICT_CODE_LENGTH = 6
@@ -31,22 +45,55 @@ const roundedBox = (geometry: AreaGeometry): Place['box'] => {
   return [round(west), round(south), round(east), round(north)]
 }
 
-const summaryOf = (code: string, { levels, markers, gaps }: HazardCounts): PlaceHazard => ({
-  ...(levels.size > 0 && {
-    levels: isMissingUnder(levels.keys(), gaps, code)
-      ? null
-      : summarizeLevels(sumLevelCounts(levels, code)),
-  }),
-  ...(markers.size > 0 && { markers: sumUnder(markers, code) }),
+const summarizeZones = (code: string, { levels, gaps }: AreaCounts): PlaceLayer => ({
+  levels: isMissingUnder(levels.keys(), gaps, code)
+    ? null
+    : summarizeLevels(sumLevelCounts(levels, code)),
 })
 
-const tsunamiLevelOf = (code: string, tsunami: ReadonlyMap<string, number>) =>
-  code.length === DISTRICT_CODE_LENGTH ? tsunami.get(code) : undefined
+const summarizeRegion = (
+  layer: DistrictLayerId,
+  code: string,
+  levels: ReadonlyMap<string, HazardLevel>,
+): PlaceLayer => {
+  const inside = [...levels].filter(([district]) => district.startsWith(code))
+  if (layer === 'tsunami') return { count: inside.length }
+  const counts = [0, ...BASE_LEVELS].map(
+    (level) => inside.filter(([, found]) => found === level).length,
+  )
+  return { levels: summarizeLevels(counts) }
+}
+
+const summarizeDistrictLayer = (
+  layer: DistrictLayerId,
+  code: string,
+  districts: DistrictLevels,
+): PlaceLayer => {
+  const levels = districts.get(layer) ?? new Map<string, HazardLevel>()
+  if (code.length < DISTRICT_CODE_LENGTH) return summarizeRegion(layer, code, levels)
+  const level = levels.get(code)
+  return level ? { level } : {}
+}
+
+const summarizeBlocks = (code: string, blocks: AllCounts['blocks']): PlaceLayer => {
+  const levels = sumLevelCounts(blocks, code)
+  const total = levels.reduce((sum, count) => sum + count, 0)
+  return total > 0 ? { levels: summarizeLevels(levels), blocks: total } : {}
+}
+
+const summarizeLayer = (layer: LayerId, code: string, counts: AllCounts): PlaceLayer => {
+  if (layer === 'building-damage') return summarizeBlocks(code, counts.blocks)
+  if (isDistrictLayer(layer)) return summarizeDistrictLayer(layer, code, counts.districts)
+  if (isMarkerLayer(layer) || layer === 'plate-coupling')
+    return { count: sumUnder(counts.markers.get(layer) ?? new Map(), code) }
+  const areas = counts.areas.get(layer)
+  if (!areas) throw new Error(`Layer ${layer} was not built`)
+  return summarizeZones(code, areas)
+}
 
 export const writePlaces = async (
   { departments, provinces, districts }: Areas,
   counts: AllCounts,
-  tsunami: ReadonlyMap<string, number>,
 ) => {
   const toPlace = ({ code, name, detail, geometry }: Area): Place => ({
     code,
@@ -55,16 +102,10 @@ export const writePlaces = async (
     box: roundedBox(geometry),
   })
 
-  const hazardsOf = (code: string) => {
-    const entries = HAZARD_IDS.map((id) => {
-      const hazardCounts = counts.get(id)
-      if (!hazardCounts) throw new Error(`Hazard ${id} was not built`)
-      return [id, summaryOf(code, hazardCounts)] as const
-    })
-    const hazards = Object.fromEntries(entries) as PlaceProfile['hazards']
-    const level = tsunamiLevelOf(code, tsunami)
-    return level ? { ...hazards, earthquake: { ...hazards.earthquake, tsunami: level } } : hazards
-  }
+  const layersOf = (code: string) =>
+    Object.fromEntries(
+      LAYER_IDS.map((layer) => [layer, summarizeLayer(layer, code, counts)]),
+    ) as PlaceProfile['layers']
 
   const areas = [...departments, ...provinces, ...districts]
   await mkdir(PROFILES_DIR, { recursive: true })
@@ -72,7 +113,7 @@ export const writePlaces = async (
     const place = toPlace(area)
     const profile: PlaceProfile = {
       ...place,
-      hazards: hazardsOf(area.code),
+      layers: layersOf(area.code),
       outline: buildOutline(area.geometry, place.box),
     }
     await writeFile(resolve(PROFILES_DIR, `${area.code}.json`), JSON.stringify(profile))

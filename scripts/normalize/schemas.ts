@@ -35,17 +35,52 @@ export const gridcodeSchema = area({ GRIDCODE: z.number() })
 
 export const rangeSchema = area({ rango: z.string() })
 
+const amount = z
+  .number()
+  .nullish()
+  .transform((value) => value ?? 0)
+
 export const criticalPointSchema = point({
   Sector: text,
   Rio_QDA: text,
   Periodo: z.number().int().nullish(),
+  ACTIVIDAD: text,
+  Familias: amount,
+  Viviendas: amount,
+  Peligro: text,
+  Enlace: text,
 })
 
-export const landslideEventSchema = point({
+export const hazardEventSchema = point({
   REGISTRO: text,
   TIP_PELIGRO: text,
+  NOM_PELIGRO: text,
   NM_SECTOR: text,
+  OTRA_EVISUAL: text,
+  RE_ME_E_NE: text,
+  FECHA: z.number().nullish(),
 })
+
+const unlocated = z
+  .object({ type: z.literal('Point'), coordinates: z.array(z.number()).length(0) })
+  .transform(() => null)
+
+export const criticalZoneSchema = z.object({
+  geometry: z.union([pointGeometry, unlocated]),
+  properties: z.object({
+    PELIGROS_G: z.string(),
+    PARAJE: text,
+    ELEMENTO: text,
+    RECOMEND: text,
+    URL_BOLETIN: text,
+  }),
+})
+
+export const citySoilSchema = area({ zona: z.string(), fecha: z.number().int() })
+
+export const limaSoilSchema = area({ zone: z.string() })
+
+export const damagedBlockSchema = area({ zone: z.string(), group: z.string() })
 
 export const historicEarthquakeSchema = point({
   FECHA_UTC: z.number(),
@@ -54,6 +89,27 @@ export const historicEarthquakeSchema = point({
   MAGNITUD__: z.number().nullable(),
   MAGNITUD_1: z.number().nullable(),
 })
+
+export const oldEarthquakeSchema = point({
+  fecha_utc: z.string(),
+  profundidad: z.number(),
+  magnitudmb: z.number(),
+  magnitudms: z.number(),
+  magnitudmw: z.number(),
+})
+
+export const greatEarthquakeSchema = point({
+  fecha_utc: z.string(),
+  profundidad: z.number(),
+  magnitud: z.number(),
+})
+
+export const contourSchema = z.object({
+  geometry: lineGeometry,
+  properties: z.object({ contour: z.number() }),
+})
+
+export const coupledCellSchema = point({ color: z.string().regex(/^#[0-9a-f]{6}$/) })
 
 export const reportedEarthquakeSchema = point({
   fechaevento: z.number().nullable(),

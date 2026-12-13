@@ -24,7 +24,7 @@ export const viewport: Viewport = {
 }
 
 const RootLayout = ({ children }: { children: ReactNode }) => (
-  <html lang="es-PE" className={bricolage.variable} suppressHydrationWarning>
+  <html lang="es-PE" className={`${bricolage.variable} scrollbar-slim`} suppressHydrationWarning>
     <head>
       <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
     </head>

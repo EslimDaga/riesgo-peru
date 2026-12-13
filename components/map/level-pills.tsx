@@ -5,13 +5,13 @@ import { Marker, useMap, type MapRef } from 'react-map-gl/maplibre'
 import { LevelMeter } from '@/components/level-meter'
 import { useZoneAnswer } from '@/hooks/use-point-answer'
 import { levelLabel } from '@/lib/hazard-levels'
-import type { HazardId, ZonedHazardId } from '@/lib/hazards'
+import type { LayerId, ZonedLayerId } from '@/lib/layers'
 import { useMapStore } from '@/lib/map-store'
 import type { LngLat } from '@/lib/url-state'
 
 type NamedPlace = { name: string; lng: number; lat: number }
 
-const PILL_HAZARDS: readonly ZonedHazardId[] = ['flood', 'landslide', 'volcano']
+const PILL_LAYERS: readonly ZonedLayerId[] = ['flood', 'landslide', 'volcano']
 const MIN_ZOOM = 11.5
 const DESKTOP_WIDTH = 768
 const MAX_PILLS = { desktop: 5, mobile: 2 }
@@ -20,8 +20,8 @@ const MARKER_CLEARANCE = 90
 const PLACE_LAYERS = ['places_locality', 'places_subplace']
 const SAFE_AREA = {
   desktopLeft: 460,
-  mobileTop: 140,
-  mobileBottomShare: 0.46,
+  top: 44,
+  mobileSheetShare: 0.5,
   margin: 70,
   legend: 150,
 }
@@ -29,11 +29,14 @@ const SAFE_AREA = {
 const isInClearArea = (map: MapRef, { lng, lat }: NamedPlace) => {
   const { x, y } = map.project([lng, lat])
   const { clientWidth, clientHeight } = map.getContainer()
-  const { desktopLeft, mobileTop, mobileBottomShare, margin, legend } = SAFE_AREA
+  const { desktopLeft, top, mobileSheetShare, margin, legend } = SAFE_AREA
   if (clientWidth >= DESKTOP_WIDTH)
-    return x > desktopLeft && x < clientWidth - margin && y > margin && y < clientHeight - legend
+    return x > desktopLeft && x < clientWidth - margin && y > top && y < clientHeight - legend
   return (
-    x > margin && x < clientWidth - margin && y > mobileTop && y < clientHeight * mobileBottomShare
+    x > margin &&
+    x < clientWidth - margin &&
+    y > top &&
+    y < clientHeight - window.innerHeight * mobileSheetShare
   )
 }
 
@@ -72,14 +75,14 @@ const isNear = (map: MapRef, place: NamedPlace, point: LngLat) => {
   return Math.hypot(a.x - b.x, a.y - b.y) < MARKER_CLEARANCE
 }
 
-const pillHazard = (hazard: HazardId) => PILL_HAZARDS.find((id) => id === hazard)
+const pillLayer = (layer: LayerId) => PILL_LAYERS.find((id) => id === layer)
 
 const keyOf = (places: readonly NamedPlace[]) => places.map(({ name }) => name).join()
 
-type LevelPillProps = NamedPlace & { hazard: ZonedHazardId }
+type LevelPillProps = NamedPlace & { layer: ZonedLayerId }
 
-const LevelPill = ({ hazard, name, lng, lat }: LevelPillProps) => {
-  const { data } = useZoneAnswer(hazard, { lng, lat })
+const LevelPill = ({ layer, name, lng, lat }: LevelPillProps) => {
+  const { data } = useZoneAnswer(layer, { lng, lat })
   const selectPoint = useMapStore((state) => state.selectPoint)
   if (data?.kind !== 'level') return null
   return (
@@ -92,8 +95,8 @@ const LevelPill = ({ hazard, name, lng, lat }: LevelPillProps) => {
         }}
         className="flex h-8 items-center gap-1.5 animate-pop rounded-full bg-card px-3 font-sans text-[13px] font-semibold whitespace-nowrap text-card-foreground shadow-float transition-[scale] duration-200 ease-spring hover:scale-106 active:scale-95"
       >
-        <LevelMeter hazard={hazard} level={data.level} className="h-3 w-4" />
-        {name} · {levelLabel(hazard, data.level)}
+        <LevelMeter layer={layer} level={data.level} className="h-3 w-4" />
+        {name} · {levelLabel(layer, data.level)}
       </button>
     </Marker>
   )
@@ -101,8 +104,7 @@ const LevelPill = ({ hazard, name, lng, lat }: LevelPillProps) => {
 
 export const LevelPills = () => {
   const { current: map } = useMap()
-  const hazard = useMapStore((state) => pillHazard(state.hazard))
-  const visible = useMapStore((state) => state.layers.includes('zones'))
+  const layer = useMapStore((state) => pillLayer(state.layer))
   const point = useMapStore((state) => state.point)
   const [places, setPlaces] = useState<NamedPlace[]>([])
 
@@ -120,8 +122,8 @@ export const LevelPills = () => {
     }
   }, [map, refresh])
 
-  if (!map || !visible || !hazard) return null
+  if (!map || !layer) return null
   return places
     .filter((place) => !point || !isNear(map, place, point))
-    .map((place) => <LevelPill key={`${hazard}-${place.name}`} hazard={hazard} {...place} />)
+    .map((place) => <LevelPill key={`${layer}-${place.name}`} layer={layer} {...place} />)
 }

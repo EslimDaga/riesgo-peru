@@ -46,9 +46,10 @@ export const InfoSheet = ({ children }: { children: ReactNode }) => {
 
   return (
     <main
+      data-size={size}
       style={{ '--sheet-height': `${height}dvh` }}
       className={clsx(
-        'pointer-events-auto absolute inset-x-0 bottom-0 z-10 flex h-(--sheet-height) flex-col rounded-t-3xl bg-card text-card-foreground shadow-panel md:inset-x-auto md:top-6 md:bottom-auto md:left-6 md:h-auto md:max-h-[calc(100%-3rem)] md:w-102 md:overflow-hidden md:rounded-3xl',
+        'group/sheet absolute inset-x-0 bottom-0 z-10 flex h-(--sheet-height) flex-col max-h-[calc(100%-0.5rem)] rounded-t-3xl bg-card text-card-foreground shadow-panel md:inset-x-auto md:top-21 md:bottom-auto md:left-6 md:h-auto md:max-h-[calc(100%-6.75rem)] md:w-102 md:overflow-hidden md:rounded-3xl xl:left-10',
         drag === 0 && 'transition-[height] duration-500 ease-spring',
       )}
     >
@@ -64,9 +65,7 @@ export const InfoSheet = ({ children }: { children: ReactNode }) => {
       >
         <span className="h-1 w-9 rounded-full bg-input" />
       </button>
-      <div className="min-h-0 overflow-y-auto overscroll-contain px-5 md:px-6 md:pt-6">
-        {children}
-      </div>
+      {children}
     </main>
   )
 }

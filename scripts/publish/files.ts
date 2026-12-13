@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { createReadStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import type { Manifest } from '../../lib/manifest.ts'
+import type { Manifest, PublishedFiles } from '../../lib/manifest.ts'
 
 export type PublishedFile = { name: string; path: string; size: number }
 
@@ -14,7 +14,7 @@ const hashFile = async (path: string) => {
   return hash.digest('hex').slice(0, HASH_LENGTH)
 }
 
-export const manifestFiles = ({ files, overviews }: Manifest) => [
+export const manifestFiles = ({ files, overviews }: PublishedFiles) => [
   ...Object.values(files),
   ...Object.values(overviews).flatMap(({ light, dark }) => [light, dark]),
 ]
@@ -50,7 +50,7 @@ export const renameManifestFiles = (
 
 export const outdatedNames = (
   stored: readonly string[],
-  ...manifests: readonly (Manifest | null)[]
+  ...manifests: readonly (PublishedFiles | null)[]
 ) => {
   const used = new Set(manifests.flatMap((manifest) => (manifest ? manifestFiles(manifest) : [])))
   return stored.filter((name) => name.endsWith('.pmtiles') && !used.has(name))

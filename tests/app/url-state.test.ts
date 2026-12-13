@@ -11,20 +11,20 @@ describe('parseUrlState', () => {
   it('reads a shared map', () => {
     expect(
       parse(
-        'map=-14.0639,-75.7286,13.5&point=-14.0639,-75.7286&place=110101&hazard=rain&layers=zones&opacity=40',
+        'map=-14.0639,-75.7286,13.5&point=-14.0639,-75.7286&place=110101&layer=rain-stations&opacity=40',
       ),
     ).toEqual({
       view: { lat: -14.0639, lng: -75.7286, zoom: 13.5 },
       point: { lat: -14.0639, lng: -75.7286 },
       place: '110101',
-      hazard: 'rain',
-      layers: ['zones'],
+      layer: 'rain-stations',
       opacity: 40,
     })
   })
 
-  it('reads an empty list of layers', () => {
-    expect(parse('layers=').layers).toEqual([])
+  it('still opens links that name the hazard', () => {
+    expect(parse('hazard=rain&layers=zones').layer).toBe('rain')
+    expect(parse('hazard=earthquake').layer).toBe('earthquake')
   })
 
   it.each([
@@ -36,7 +36,7 @@ describe('parseUrlState', () => {
     'map=-14,-75,99',
     'opacity=500',
     'opacity=x',
-    'layers=other',
+    'layer=meteor',
     'hazard=meteor',
     'place=abc',
     'place=1',
@@ -55,15 +55,9 @@ describe('serializeUrlState', () => {
       view: { lat: -14.0639, lng: -75.7286, zoom: 13.5 },
       point: { lat: -14.06391, lng: -75.72861 },
       place: '1101',
-      hazard: 'volcano' as const,
-      layers: ['markers' as const],
+      layer: 'active-volcanoes' as const,
       opacity: 40,
     }
-    expect(parse(serializeUrlState(state))).toEqual(state)
-  })
-
-  it('round-trips a map without layers', () => {
-    const state = { ...DEFAULT_URL_STATE, layers: [] }
     expect(parse(serializeUrlState(state))).toEqual(state)
   })
 })

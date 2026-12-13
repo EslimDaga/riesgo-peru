@@ -3,13 +3,20 @@ import { once } from 'node:events'
 import { resolve } from 'node:path'
 import { withLock } from './lib/lock.ts'
 import { CERTIFICATES_PATH, UPDATE_LOCK_PATH } from './lib/paths.ts'
+import { isCodeReleased } from './lib/release.ts'
 
-type Step = { name: string; args: readonly string[]; options?: readonly string[]; needs?: string }
+type Step = {
+  name: string
+  args: readonly string[]
+  options?: readonly string[]
+  needs?: string
+  isAllowed?: () => Promise<boolean>
+}
 
 const STEPS: readonly Step[] = [
   { name: 'download', args: ['extract.ts', '--all'] },
   { name: 'build', args: ['build.ts'], options: ['--max-old-space-size=8000'] },
-  { name: 'publish', args: ['publish.ts'], needs: 'build' },
+  { name: 'publish', args: ['publish.ts'], needs: 'build', isAllowed: isCodeReleased },
 ]
 
 const log = (message: string) => console.log(`${new Date().toISOString()} ${message}`)
@@ -30,6 +37,8 @@ const started = await withLock(UPDATE_LOCK_PATH, async () => {
   const finished = new Set<string>()
   for (const step of STEPS) {
     if (step.needs && !finished.has(step.needs)) log(`${step.name} skipped`)
+    else if (step.isAllowed && !(await step.isAllowed()))
+      log(`${step.name} skipped: the code is not released yet`)
     else if (await runStep(step)) finished.add(step.name)
     else process.exitCode = 1
   }

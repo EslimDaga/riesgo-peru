@@ -14,7 +14,7 @@ export const Slider = ({ label, className, ...props }: SliderProps) => (
     {...props}
   >
     <SliderPrimitive.Track className="relative h-1 grow overflow-hidden rounded-full bg-border">
-      <SliderPrimitive.Range className="absolute h-full bg-foreground" />
+      <SliderPrimitive.Range className="absolute h-full bg-brand-ink" />
     </SliderPrimitive.Track>
     <SliderPrimitive.Thumb
       aria-label={label}

@@ -2,7 +2,7 @@ import { useEffect, useRef, type RefObject } from 'react'
 import type { MapRef } from 'react-map-gl/maplibre'
 import { useManifest } from '@/components/app-providers'
 import { setFlying as holdTiles } from '@/lib/flight'
-import type { HazardId } from '@/lib/hazards'
+import type { LayerId } from '@/lib/layers'
 import { preloadDestination } from '@/lib/map-setup'
 import { useMapStore, type CameraCommand } from '@/lib/map-store'
 import type { PlaceBox } from '@/lib/places'
@@ -15,7 +15,7 @@ type FlightOptions = {
   padding: () => Padding
   animate: boolean
   theme: Theme
-  hazard: HazardId
+  layer: LayerId
 }
 
 export const POINT_ZOOM = 14.5
@@ -68,15 +68,15 @@ const flightTime = (map: MapRef, { lng, lat, zoom }: MapView) => {
 
 export const useFlight = (
   mapRef: RefObject<MapRef | null>,
-  { enabled, padding, animate, theme, hazard }: FlightOptions,
+  { enabled, padding, animate, theme, layer }: FlightOptions,
 ) => {
   const manifest = useManifest()
   const camera = useMapStore((state) => state.camera)
   const setFlying = useMapStore((state) => state.setFlying)
-  const options = useRef({ padding, animate, theme, hazard, manifest })
+  const options = useRef({ padding, animate, theme, layer, manifest })
 
   useEffect(() => {
-    options.current = { padding, animate, theme, hazard, manifest }
+    options.current = { padding, animate, theme, layer, manifest }
   })
 
   useEffect(() => {

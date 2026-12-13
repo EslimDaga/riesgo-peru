@@ -1,7 +1,10 @@
 import { isPublished, landslideType } from '../../normalize/landslides.ts'
 import { landslideLevel } from '../../normalize/levels.ts'
-import { gridcodeSchema, landslideEventSchema } from '../../normalize/schemas.ts'
-import { readLayer, withoutBlanks, type HazardSource, type Marker, type Zone } from './source.ts'
+import { gridcodeSchema, hazardEventSchema } from '../../normalize/schemas.ts'
+import { thinOut } from '../../normalize/thinning.ts'
+import { CRITICAL_ZONES, readCriticalZones } from './critical-zones.ts'
+import { toEventMarker } from './hazard-events.ts'
+import { readLayer, type HazardSource, type Marker, type Zone } from './source.ts'
 
 const ZONES = 'ingemmet-landslide-susceptibility'
 const EVENTS = 'ingemmet-geological-hazards'
@@ -13,26 +16,34 @@ const readZones = async function* (): AsyncGenerator<Zone> {
   }
 }
 
-const readMarkers = async function* (): AsyncGenerator<Marker> {
-  for await (const { geometry, properties } of readLayer(EVENTS, landslideEventSchema))
-    if (isPublished(properties.REGISTRO))
-      yield {
-        geometry,
-        properties: withoutBlanks({
-          type: landslideType(properties.TIP_PELIGRO),
-          sector: properties.NM_SECTOR,
-        }),
-      }
+const readEvents = async function* (): AsyncGenerator<Marker> {
+  for await (const event of readLayer(EVENTS, hazardEventSchema)) {
+    const { REGISTRO, NOM_PELIGRO, TIP_PELIGRO } = event.properties
+    if (isPublished(REGISTRO)) yield toEventMarker(event, landslideType(NOM_PELIGRO ?? TIP_PELIGRO))
+  }
 }
 
 export const landslideSource: HazardSource = {
   id: 'landslide',
   inputs: [
-    { id: ZONES, title: 'Susceptibilidad a movimientos en masa', stage: 'areas' },
-    { id: EVENTS, title: 'Deslizamientos, huaicos y caídas registrados', stage: 'markers' },
+    { id: ZONES, title: 'Susceptibilidad a movimientos en masa', layers: ['landslide'] },
+    {
+      id: EVENTS,
+      title: 'Deslizamientos, huaicos y caídas registrados',
+      layers: ['landslide-records', 'landslide'],
+      markers: ['landslide-records'],
+    },
+    {
+      id: CRITICAL_ZONES,
+      title: 'Zonas críticas por movimientos en masa',
+      layers: ['landslide'],
+      markers: ['landslide'],
+    },
   ],
-  markerZooms: [8, 14],
   marksGaps: true,
   readZones,
-  readMarkers,
+  markers: [
+    { layer: 'landslide-records', hasDetails: true, read: () => thinOut(readEvents()) },
+    { layer: 'landslide', hasDetails: true, read: () => thinOut(readCriticalZones('landslide')) },
+  ],
 }

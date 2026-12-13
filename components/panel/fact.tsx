@@ -5,10 +5,10 @@ import { Icon } from '@/components/ui/icon'
 type FactProps = { icon: IconSvgElement; title: string; children: ReactNode }
 
 export const Fact = ({ icon, title, children }: FactProps) => (
-  <div className="flex gap-4 border-t py-4">
-    <Icon icon={icon} size={24} className="shrink-0" />
+  <div className="flex gap-3 pt-4">
+    <Icon icon={icon} size={22} className="mt-px shrink-0 text-brand-ink" />
     <div className="min-w-0">
-      <p className="text-base leading-5.5 font-medium">{title}</p>
+      <p className="text-[15px] leading-5.5 font-semibold">{title}</p>
       <p className="mt-0.5 text-sm text-pretty text-muted-foreground">{children}</p>
     </div>
   </div>

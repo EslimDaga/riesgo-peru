@@ -1,3 +1,4 @@
+import { BRAND_INK } from './brand'
 import { layers as basemapLayers } from '@protomaps/basemaps'
 import type {
   ExpressionSpecification,
@@ -11,13 +12,13 @@ import {
   markerLayers,
   overviewSource,
   zoneLayers,
-  type HazardLayerOptions,
-} from './hazard-layers'
-import { hasZones } from './hazards'
+  type LayerStyleOptions,
+} from './layer-styles'
+import { hasOverview, type LayerId } from './layers'
 import { FLAVORS } from './map-flavors'
 import type { Theme } from './theme'
 
-export type StyleOptions = HazardLayerOptions & {
+export type StyleOptions = LayerStyleOptions & {
   pixelRatio: number
   outline: Outline | null
   revealed: boolean
@@ -37,7 +38,12 @@ const OMITTED_LAYERS = new Set([
   'address_label',
 ])
 
-const FIRST_LAYER_ABOVE_HAZARDS = 'water'
+const FIRST_LAYER_ABOVE_ZONES = 'water'
+const LAYERS_WITH_NAMES: readonly LayerId[] = [
+  'active-volcanoes',
+  'potential-volcanoes',
+  'rain-stations',
+]
 const FIRST_LABEL_LAYER = 'water_waterway_label'
 const LABEL_FONT = ['Bricolage Grotesque Medium', 'Bricolage Grotesque']
 const LABEL_TEXT: ExpressionSpecification = ['coalesce', ['get', 'name:es'], ['get', 'name']]
@@ -84,7 +90,7 @@ const focusLayers = ({ theme, outline, revealed }: StyleOptions): LayerSpecifica
       source: 'focus-line',
       layout: { 'line-join': 'round' },
       paint: {
-        'line-color': theme === 'dark' ? '#7FD3D3' : '#0B5C63',
+        'line-color': BRAND_INK[theme],
         'line-width': 12,
         'line-blur': 8,
         'line-opacity': revealed ? FOCUS_HALO_OPACITY : 0,
@@ -121,14 +127,21 @@ const insertBefore = (
   return index < 0 ? [...layers, ...added] : layers.toSpliced(index, 0, ...added)
 }
 
+const moveBefore = (layers: readonly LayerSpecification[], id: string, moved: string) =>
+  insertBefore(
+    layers.filter((layer) => layer.id !== moved),
+    id,
+    layers.filter((layer) => layer.id === moved),
+  )
+
 const overviewSources = ({
-  hazard,
+  layer,
   pixelRatio,
   urls,
 }: StyleOptions): Record<string, SourceSpecification> =>
-  hasZones(hazard) && urls.overview
+  hasOverview(layer) && urls.overview
     ? {
-        [overviewSource(hazard)]: {
+        [overviewSource(layer)]: {
           type: 'raster',
           url: `pmtiles://${urls.overview}`,
           tileSize: OVERVIEW_TILE_PIXELS / (pixelRatio > 1 ? 2 : 1),
@@ -141,7 +154,10 @@ export const buildMapStyle = (options: StyleOptions): StyleSpecification => {
   const base = basemapLayers('basemap', FLAVORS[theme], { lang: 'es' })
     .filter(({ id }) => !OMITTED_LAYERS.has(id))
     .map(simplifyLabel)
-  const withHazards = insertBefore(base, FIRST_LAYER_ABOVE_HAZARDS, zoneLayers(options))
+  const markers = markerLayers(options)
+  const namesMarkers = LAYERS_WITH_NAMES.includes(options.layer)
+  const ground = moveBefore(base, FIRST_LAYER_ABOVE_ZONES, 'buildings')
+  const withZones = insertBefore(ground, FIRST_LAYER_ABOVE_ZONES, zoneLayers(options))
   return {
     version: 8,
     sources: {
@@ -151,10 +167,13 @@ export const buildMapStyle = (options: StyleOptions): StyleSpecification => {
       ...overviewSources(options),
       ...focusSources(outline),
     },
-    layers: insertBefore(withHazards, FIRST_LABEL_LAYER, [
-      districtLayer(theme),
-      ...focusLayers(options),
-      ...markerLayers(options),
-    ]),
+    layers: [
+      ...insertBefore(withZones, FIRST_LABEL_LAYER, [
+        districtLayer(theme),
+        ...(namesMarkers ? [] : markers),
+        ...focusLayers(options),
+      ]),
+      ...(namesMarkers ? markers : []),
+    ],
   }
 }

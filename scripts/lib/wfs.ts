@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { featureSchema } from './arcgis.ts'
+import type { WfsLayer } from '../sources.ts'
 import type { Http } from './http.ts'
 
 const describeSchema = z.object({
@@ -25,14 +26,14 @@ export type WfsPage = { start: number; size: number }
 
 export const fetchWfsFeatures = (
   http: Http,
-  root: string,
-  typeName: string,
+  { url, typeName, filter }: Pick<WfsLayer, 'url' | 'typeName' | 'filter'>,
   { start, size }: WfsPage,
 ) =>
   http.json(
-    wfsUrl(root, 'GetFeature', {
+    wfsUrl(url, 'GetFeature', {
       typeNames: typeName,
       srsName: 'EPSG:4326',
+      ...(filter ? { cql_filter: filter } : {}),
       count: String(size),
       ...(start > 0 ? { startIndex: String(start) } : {}),
     }),

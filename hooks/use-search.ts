@@ -42,7 +42,7 @@ const selectedName = ({ point, address, place }: ReturnType<typeof useMapStore.g
 
 export const useSearch = () => {
   const { suggestions } = useManifest()
-  const hazard = useMapStore((state) => state.hazard)
+  const layer = useMapStore((state) => state.layer)
   const selectPlace = useMapStore((state) => state.selectPlace)
   const visitPoint = useMapStore((state) => state.visitPoint)
   const selection = useMapStore(selectedName)
@@ -61,7 +61,7 @@ export const useSearch = () => {
     {
       id: 'suggested',
       title: 'Sugerencias',
-      options: [NEAR_OPTION, ...suggestions[hazard].toReversed().map(toSuggestedOption)],
+      options: [NEAR_OPTION, ...suggestions[layer].toReversed().map(toSuggestedOption)],
     },
   ]
   const resultGroups: OptionGroup[] = [
@@ -137,7 +137,10 @@ export const useSearch = () => {
 
   const move = (step: 1 | -1) => {
     const { length } = options
-    if (length) highlight(active < 0 && step < 0 ? length - 1 : (active + step + length) % length)
+    if (!length) return -1
+    const next = active < 0 && step < 0 ? length - 1 : (active + step + length) % length
+    highlight(next)
+    return next
   }
 
   return {
@@ -147,7 +150,6 @@ export const useSearch = () => {
     groups,
     options,
     message,
-    locationStatus,
     start,
     close,
     type,
@@ -155,7 +157,6 @@ export const useSearch = () => {
     submit,
     highlight,
     move,
-    locate,
   }
 }
 

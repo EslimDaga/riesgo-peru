@@ -2,7 +2,7 @@ import type { R2Bucket, R2Object } from '@cloudflare/workers-types'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { getPlatformProxy } from 'wrangler'
-import { manifestSchema, type Manifest } from '../lib/manifest.ts'
+import { manifestSchema, publishedFilesSchema, type PublishedFiles } from '../lib/manifest.ts'
 import { assertFitsFreePlan, describeStorage } from './lib/free-limits.ts'
 import { MANIFEST_PATH, TILES_DIR } from './lib/paths.ts'
 import {
@@ -25,9 +25,9 @@ const listObjects = async (bucket: R2Bucket, cursor?: string): Promise<R2Object[
     : page.objects
 }
 
-const readPublished = async (bucket: R2Bucket): Promise<Manifest | null> => {
+const readPublished = async (bucket: R2Bucket): Promise<PublishedFiles | null> => {
   const object = await bucket.get(MANIFEST_NAME)
-  return object && manifestSchema.parse(await object.json())
+  return object && publishedFilesSchema.parse(await object.json())
 }
 
 const sumSizes = (files: readonly { size: number }[]) =>

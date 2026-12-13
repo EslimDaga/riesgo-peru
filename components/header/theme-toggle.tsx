@@ -3,6 +3,7 @@
 import { Moon02Icon, Sun03Icon } from '@hugeicons/core-free-icons'
 import { Icon } from '@/components/ui/icon'
 import { THEME_STORAGE_KEY } from '@/lib/theme'
+import { ICON_BUTTON } from './icon-button'
 
 const toggleTheme = () => {
   const dark = document.documentElement.classList.toggle('dark')
@@ -23,9 +24,9 @@ export const ThemeToggle = () => (
     type="button"
     aria-label="Cambiar entre modo claro y oscuro"
     onClick={(event) => revealTheme(event.currentTarget)}
-    className="grid size-11 place-items-center rounded-full transition-[scale,background-color] duration-200 ease-spring hover:bg-secondary active:scale-90"
+    className={ICON_BUTTON}
   >
-    <Icon icon={Moon02Icon} size={19} className="dark:hidden" />
-    <Icon icon={Sun03Icon} size={19} className="hidden dark:block" />
+    <Icon icon={Moon02Icon} size={21} className="dark:hidden" />
+    <Icon icon={Sun03Icon} size={21} className="hidden dark:block" />
   </button>
 )

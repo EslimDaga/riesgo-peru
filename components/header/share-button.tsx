@@ -3,6 +3,7 @@
 import { Share08Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { useState } from 'react'
 import { Icon } from '@/components/ui/icon'
+import { ICON_BUTTON } from './icon-button'
 
 const FEEDBACK_MS = 2000
 
@@ -37,12 +38,12 @@ export const ShareButton = () => {
         type="button"
         aria-label="Compartir este mapa"
         onClick={handleClick}
-        className="grid size-11 place-items-center rounded-full transition-[scale,background-color] duration-200 ease-spring hover:bg-secondary active:scale-90"
+        className={ICON_BUTTON}
       >
         {message === 'Enlace copiado' ? (
-          <Icon icon={Tick02Icon} size={19} className="animate-pop" />
+          <Icon icon={Tick02Icon} size={21} className="animate-pop" />
         ) : (
-          <Icon icon={Share08Icon} size={19} />
+          <Icon icon={Share08Icon} size={21} />
         )}
       </button>
       <span

@@ -37,11 +37,10 @@ const readMarkers = async function* (): AsyncGenerator<Marker> {
 export const rainSource: HazardSource = {
   id: 'rain',
   inputs: [
-    { id: ANNUAL, title: 'Lluvia total al año', stage: 'areas' },
-    { id: STATIONS, title: 'Estaciones de lluvia', stage: 'markers' },
+    { id: ANNUAL, title: 'Lluvia total al año', layers: ['rain'] },
+    { id: STATIONS, title: 'Estaciones de lluvia', layers: ['rain-stations'] },
   ],
-  markerZooms: [4, 14],
   marksGaps: false,
   readZones,
-  readMarkers,
+  markers: [{ layer: 'rain-stations', read: readMarkers }],
 }
