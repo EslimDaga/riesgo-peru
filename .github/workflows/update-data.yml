@@ -1,0 +1,91 @@
+name: Update data
+
+on:
+  schedule:
+    - cron: '0 11 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: update-data
+
+permissions:
+  contents: read
+
+env:
+  TIPPECANOE_VERSION: 2.79.0
+  PMTILES_VERSION: 1.31.2
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12.14.0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Restore tools
+        id: tools
+        uses: actions/cache@v6
+        with:
+          path: ~/tools
+          key: tools-tippecanoe-${{ env.TIPPECANOE_VERSION }}-pmtiles-${{ env.PMTILES_VERSION }}
+
+      - name: Install tools
+        if: steps.tools.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/tools/bin
+          git clone --depth 1 --branch "$TIPPECANOE_VERSION" https://github.com/felt/tippecanoe.git /tmp/tippecanoe
+          make -C /tmp/tippecanoe -j"$(nproc)"
+          make -C /tmp/tippecanoe install PREFIX="$HOME/tools"
+          curl -fsSL "https://github.com/protomaps/go-pmtiles/releases/download/v$PMTILES_VERSION/go-pmtiles_${PMTILES_VERSION}_Linux_x86_64.tar.gz" | tar -xz -C ~/tools/bin pmtiles
+
+      - run: echo "$HOME/tools/bin" >> "$GITHUB_PATH"
+
+      - name: Restore data
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            data/cache
+            data/ndjson
+            data/raw
+            data/tiles
+          key: data-${{ github.run_id }}
+          restore-keys: data-
+
+      - name: Download manual sources
+        run: node scripts/manual-sources.ts download
+
+      - name: Download basemap
+        run: test -f data/tiles/peru-basemap.pmtiles || node scripts/fetch-basemap.ts
+
+      - name: Update
+        id: update
+        run: node scripts/update.ts
+
+      - name: Save data
+        if: always() && steps.update.outcome != 'skipped'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            data/cache
+            data/ndjson
+            data/raw
+            data/tiles
+          key: data-${{ github.run_id }}
