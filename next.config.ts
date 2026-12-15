@@ -1,5 +1,6 @@
 import withBundleAnalyzer from '@next/bundle-analyzer'
 import type { NextConfig } from 'next'
+import { ANALYTICS_DIR } from './lib/analytics-routes.ts'
 
 const IMMUTABLE = 'public, max-age=31536000, immutable'
 
@@ -11,6 +12,7 @@ const securityHeaders = [
 ]
 
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? ''
+const PRODUCTION_HOST = process.env.VERCEL_PROJECT_PRODUCTION_URL
 
 const config: NextConfig = {
   basePath: BASE_PATH,
@@ -27,6 +29,17 @@ const config: NextConfig = {
     Promise.resolve(
       BASE_PATH
         ? [{ source: '/', destination: BASE_PATH, basePath: false as const, permanent: false }]
+        : [],
+    ),
+  rewrites: () =>
+    Promise.resolve(
+      ANALYTICS_DIR && PRODUCTION_HOST
+        ? [
+            {
+              source: `/${ANALYTICS_DIR}/:path*`,
+              destination: `https://${PRODUCTION_HOST}/${ANALYTICS_DIR}/:path*`,
+            },
+          ]
         : [],
     ),
   headers: () =>
